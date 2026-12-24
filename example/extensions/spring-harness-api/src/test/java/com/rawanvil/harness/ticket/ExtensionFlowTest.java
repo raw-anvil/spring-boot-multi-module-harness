@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.rawanvil.harness.ticket.application.command.TicketDraftRun;
-import com.rawanvil.harness.ticket.application.command.TicketEnqueueCommand;
+import com.rawanvil.harness.ticket.application.command.TicketSelection;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -57,10 +57,9 @@ class ExtensionFlowTest {
 
     @Test
     void duplicateDeliveryUsesOneReviewKey() {
-        context.publishEvent(new TicketEnqueueCommand(List.of("T1", "T1")));
+        context.publishEvent(new TicketSelection(List.of("T1", "T1")));
         assertEquals(0, attempts.get());
-        context.publishEvent(new TicketDraftRun());
-        context.publishEvent(new TicketDraftRun());
+        context.publishEvent(new TicketDraftRun(2));
         assertEquals(2, attempts.get());
         assertEquals(1, inbox.size());
         assertEquals("Review refund:refund", inbox.get("T1"));
@@ -68,8 +67,8 @@ class ExtensionFlowTest {
 
     @Test
     void missingCustomerStopsDelivery() {
-        context.publishEvent(new TicketEnqueueCommand(List.of("missing")));
-        var failure = assertThrows(RestClientResponseException.class, () -> context.publishEvent(new TicketDraftRun()));
+        context.publishEvent(new TicketSelection(List.of("missing")));
+        var failure = assertThrows(RestClientResponseException.class, this::processOne);
         assertEquals(404, failure.getStatusCode().value());
         assertEquals(0, attempts.get());
     }
@@ -77,16 +76,31 @@ class ExtensionFlowTest {
     @Test
     void invalidModelOutputStopsDelivery() {
         draft = "x".repeat(501);
-        context.publishEvent(new TicketEnqueueCommand(List.of("T1")));
-        assertThrows(IllegalStateException.class, () -> context.publishEvent(new TicketDraftRun()));
+        context.publishEvent(new TicketSelection(List.of("T1")));
+        assertThrows(IllegalStateException.class, this::processOne);
+        assertThrows(java.util.NoSuchElementException.class, this::processOne);
         assertEquals(0, attempts.get());
     }
 
     @Test
     void rejectsOversizedBatchBeforePublishing() {
-        var batch = new TicketEnqueueCommand(java.util.Collections.nCopies(101, "T1"));
+        var batch = new TicketSelection(java.util.Collections.nCopies(101, "T1"));
         assertThrows(IllegalArgumentException.class, () -> context.publishEvent(batch));
-        assertThrows(java.util.NoSuchElementException.class, () -> context.publishEvent(new TicketDraftRun()));
+        assertThrows(java.util.NoSuchElementException.class, this::processOne);
+    }
+
+    private void processOne() {
+        context.publishEvent(new TicketDraftRun(1));
+    }
+
+    @Test
+    void fullBatchFitsEmptyQueue() {
+        context.publishEvent(new TicketSelection(java.util.Collections.nCopies(100, "T1")));
+        var tickets = context.getBean(com.rawanvil.harness.ticket.application.command.TicketQueue.class);
+        for (int index = 0; index < 100; index++) {
+            assertEquals("T1", tickets.take());
+        }
+        assertThrows(java.util.NoSuchElementException.class, tickets::take);
     }
 
     private void review(HttpExchange exchange) throws IOException {

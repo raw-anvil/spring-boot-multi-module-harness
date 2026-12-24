@@ -4,7 +4,7 @@
 
 | 모듈 | 기본 패키지 뒤의 경로 | 대표 타입 |
 |---|---|---|
-| application | ticket.application.command | TicketDraftCreateUseCase, TicketCustomerClient, TicketDraftClient, TicketReviewNotifier |
+| application | ticket.application.command | TicketEnqueueUseCase, TicketQueue, TicketDraftCreateUseCase, TicketCustomerClient, TicketDraftClient, TicketReviewNotifier |
 | client-customer | ticket.infra.customer | TicketCustomerHttpClient |
 | client-ai | ticket.infra.ai | TicketDraftHttpClient |
 | client-mail | ticket.infra.mail | TicketReviewHttpNotifier |

@@ -29,9 +29,9 @@
 
 ```mermaid
 flowchart LR
-  batch[TicketEnqueueBatch] --> queue[(TicketMemoryQueue)]
-  queue --> worker[TicketDraftCreateWorker]
-  worker --> uc[TicketDraftCreateUseCase]
+  batch[TicketEnqueueBatch] --> enqueue[TicketEnqueueUseCase] --> queue[(TicketMemoryQueue)]
+  worker[TicketDraftCreateWorker] --> uc[TicketDraftCreateUseCase]
+  uc -->|한 건 꺼내기| queue
   uc -->|1. 주제 조회| customer[client-customer]
   uc -->|2. 초안 생성| ai[client-ai]
   uc -->|3. 검토 요청| mail[client-mail]
