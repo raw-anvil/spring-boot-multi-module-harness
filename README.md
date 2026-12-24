@@ -29,7 +29,7 @@ flowchart TB
   classDef task fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef retry fill:#FFEDD5,stroke:#EA580C,color:#7C2D12
   classDef done fill:#D1FAE5,stroke:#059669,color:#064E3B
-  class agent,docs,fast task
+  class agent,docs,fast,sampleCheck task
   class fix retry
   class ready done
 ```
@@ -42,20 +42,22 @@ Stop 훅은 변경이 없거나 이미 한 번 중단한 턴이면 검사를 건
 flowchart TB
   pr["PR · 각 러너에서 Gradle 캐시 복원"] --> app["루트 Gradle · 1개<br/>check · prCheck · verifyApp"]
   pr --> java["JDK 25 · 각 작업에서 Verify.java 직접 실행"]
-  java --> sample["Partner · 연동 예제 2개<br/>example · exampleVerify"]
-  java --> regression["회귀 검사 · 5개<br/>regressionTest"]
+  java --> sample["예제 검사 · 1개<br/>check"]
+  java --> smoke["예제 실행 · 1개<br/>verifyApp"]
+  java --> regression["회귀 130건 · 5개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]
-  sample --> b["임시 프로젝트<br/>check · verifyApp"]
+  sample --> b["통합 테스트<br/>확장 경계 6건"]
+  smoke --> e["Partner API 호출<br/>MySQL 저장 확인"]
   regression --> c["rules 71 · architecture 42<br/>build 9 · db 5 · example 3"]
   tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
-  a & b & c & d --> gate{"최종 check"}
+  a & b & e & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
   gate -->|실패| fail["병합 차단"]
   classDef job fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef ok fill:#D1FAE5,stroke:#059669,color:#064E3B
   classDef bad fill:#FFEDD5,stroke:#EA580C,color:#7C2D12
-  class app,java,sample,regression,tools job
+  class app,java,sample,smoke,regression,tools job
   class pass ok
   class fail bad
 ```
@@ -122,34 +124,47 @@ flowchart TB
 
 ## 벤치마크
 
-아래 기록은 회귀 93건을 실행하던 시점의 측정값이다. 현재는 [회귀 130건](#회귀-검사)과 확장 예제를 실행한다. 회귀 건수는 검사기가 지정된 위반을 감지하는지 보여준다. AI의 기능 구현 성공률을 비교하려면 같은 시작 커밋과 요청, 모델, 시간 제한을 고정하고 첫 검사 통과 여부, 수정 횟수, 독립적인 동작 테스트 결과를 함께 기록한다.
+[PR #13](https://github.com/raw-anvil/spring-harness/pull/13)의 최종 커밋에서 **로컬 회귀 검사 130건은 캐시 준비 후 중앙값 11.96초**, **전체 CI는 1분 42초와 1분 45초**를 기록했다. 회귀 검사는 각 위반에 지정된 진단이 나오는지 측정한다. AI의 기능 구현 성공률은 별도로 평가해야 한다.
 
-[PR #10](https://github.com/raw-anvil/spring-harness/pull/10)에서 **세 번 모두 2분 안에 통과했다.** 평균은 1분 52초로, 직전 PR의 2분 24초보다 32초(약 22%) 짧았다.
+### 로컬 회귀 검사
 
-| GitHub Actions 실행 | 9개 작업의 캐시 상태 | 회귀 검사 | 전체 시간 |
-|---|---|---:|---:|
-| [PR #6 · 공유 캐시 도입 전](https://github.com/raw-anvil/spring-harness/actions/runs/51511727563) | 적중 0개 | 93/93 | 3분 30초 |
-| [PR #9 · 공유 캐시 적용](https://github.com/raw-anvil/spring-harness/actions/runs/51514579940) | 정확히 일치 | 93/93 | 2분 24초 |
-| [PR #10 · 1차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/1) | 이전 키 복원 | 93/93 | **1분 56초** |
-| [PR #10 · 2차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/2) | 정확히 일치 | 93/93 | **1분 47초** |
-| [PR #10 · 3차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/3) | 정확히 일치 | 93/93 | **1분 53초** |
+Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다. 네 번 모두 130건을 통과했다.
 
-전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/3d167ff4069837c07ebe2847a869a28f74847cb0/config/rules.tsv)과 중복이나 누락 없이 일치했다.
+| 실행 조건 | 측정값 | 15초 목표 |
+|---|---:|---|
+| 빌드 로직 변경 직후 첫 실행 | 38.15초 | 초과 |
+| 캐시 준비 후 연속 3회 | 12.86초 · 11.68초 · 11.96초 | 모두 충족 |
 
-### 병렬 작업별 소요 시간
+### GitHub Actions 전체 CI
 
-| 작업 | 1차 | 2차 | 3차 |
-|---|---:|---:|---:|
-| 기본 앱 빌드·통합·실행 검증 | 70초 | 82초 | 66초 |
-| Partner 예제 통합·실행 검증 | 99초 | 88초 | 93초 |
-| 회귀 검사 4개 그룹의 최솟값~최댓값 | 56~68초 | 44~61초 | 37~65초 |
-| Codex Stop 훅 | 75초 | 67초 | 78초 |
-| Claude Code Stop 훅 | 91초 | 90초 | 91초 |
-| 템플릿과 검사 규칙 | 74초 | 76초 | 71초 |
+| 실행 | Gradle 캐시 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
+|---|---|---:|---:|---:|
+| [1차](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/1) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 42초** |
+| [2차](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/2) | 11개 모두 정확히 일치 | 130/130 | 6/6 | **1분 45초** |
 
-당시 9개 작업이 병렬로 실행되므로 **마지막 작업이 끝나야 최종 검사가 시작된다.** PR #9에서는 캐시가 모두 적중했지만 예제 검증에 113초가 걸렸고, 이후 최종 검사에 러너가 배정되기까지 18초를 더 기다렸다. 캐시가 적중해도 테스트와 앱 기동은 매번 실행하므로 실제 시간은 달라질 수 있다.
+두 실행 모두 로그의 130개 ID가 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/c9d5e6665e6600e66c39bbd12672e1ce526fe9c2/config/rules.tsv)과 중복이나 누락 없이 일치했다. 확장 경계 6건은 130건과 별도로 원본 예제와 프로젝트 이름을 바꾼 복사본에서 각각 검증했다.
 
-**로컬 회귀 93건은 중앙값 12.40초**로 15초 목표를 충족했다. [PR #5](https://github.com/raw-anvil/spring-harness/pull/5)의 `2dec5cc`에서 Apple M4 Pro로 `./gradlew regressionTest`를 실행했다. 준비 실행(14.62초) 후 세 번의 측정값은 11.83초, 12.40초, 12.93초였다. 앱 실행 검증과 두 에이전트의 전체 훅 테스트는 별도 명령이다.
+<details>
+<summary>병렬 작업 11개와 최종 검사의 소요 시간</summary>
+
+| 작업 | 1차 | 2차 |
+|---|---:|---:|
+| 기본 앱 빌드·통합·실행 검증 | 74초 | 60초 |
+| 예제 정적 검사·테스트·경계 검증 | 83초 | 79초 |
+| 예제 API·MySQL 실행 검증 | 66초 | 57초 |
+| 예제 회귀 3건 | 71초 | 62초 |
+| DB 회귀 5건 | 57초 | 63초 |
+| 코드 규칙 71건 | 69초 | 47초 |
+| 아키텍처 42건 | 53초 | 70초 |
+| 빌드 회귀 9건 | 54초 | 80초 |
+| Codex Stop 훅 | 78초 | 80초 |
+| Claude Code Stop 훅 | 83초 | 71초 |
+| 템플릿 초기화와 검사 규칙 | 67초 | 66초 |
+| 최종 `check` | 3초 | 3초 |
+
+</details>
+
+전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 배정 대기를 포함한다. 11개 작업이 모두 끝나야 최종 검사가 시작된다. 캐시가 적중해도 테스트와 앱 기동은 다시 실행하므로 두 번의 측정만으로 매번 2분 안에 끝난다고 보장할 수는 없다.
 
 <!-- template:end -->
 
@@ -242,6 +257,16 @@ flowchart TB
 | 새 프로젝트 초기화와 예제 격리 | [Initialize](build-logic/src/main/java/harness/ops/Initialize.java) · [Workspace](build-logic/src/main/java/harness/ops/Workspace.java) |
 
 ## 회귀 검사
+
+```mermaid
+flowchart LR
+  source["격리된 복사본"] --> original["기존 4개 그룹<br/>127건"]
+  source --> example["예제 변경 3건<br/>트랜잭션 · 건수 상한 · 문법 오류"]
+  example --> hook["Stop 훅 실행<br/>exampleFastCheck"]
+  hook --> proof["종료 코드 2 · 실패 보고서<br/>EX-001 ~ EX-003 진단"]
+  original & proof --> match["규칙 목록 대조<br/>130개 ID 일치"]
+  style match fill:#D1FAE5,stroke:#059669,color:#064E3B
+```
 
 `./gradlew regressionTest`는 Partner 예제의 임시 복사본 다섯 개에서 위반을 재현한다. [Gradle Tooling API](build-logic/src/main/java/harness/ops/FixtureBuild.java)로 그룹 안에서 연결을 재사용해 검사마다 새 Gradle 클라이언트를 시작하는 비용을 줄인다. 각 사례는 지정한 진단이 나와야 통과한다.
 
