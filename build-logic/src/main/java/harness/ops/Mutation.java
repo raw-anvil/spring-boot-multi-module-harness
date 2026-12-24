@@ -7,7 +7,7 @@ import static harness.ops.Workspace.*;
 record Mutation(String task, List<Map<String,String>> changes, Map<String,String> checks) {
     static List<Mutation> load(Workspace w, String lane) throws Exception {
         var result = new ArrayList<Mutation>();
-        for (var item : (List<?>) JsonFiles.read(w, Catalog.DIRECTORY + lane + ".json")) {
+        for (var item : (List<?>) w.json(Catalog.DIRECTORY + lane + ".json")) {
             var row = (Map<?,?>) item;
             var files = new ArrayList<Map<String,String>>();
             for (var change : (List<?>) row.get("changes")) files.add(strings(change));

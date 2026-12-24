@@ -15,7 +15,7 @@ final class HookTest {
     HookTest(Workspace w, String agent) throws Exception {
         this.w=w;
         boolean claude = agent.equals("claude");
-        var config = (Map<?,?>) JsonFiles.read(w, claude ? ".claude/settings.json" : ".codex/hooks.json");
+        var config = (Map<?,?>) w.json(claude ? ".claude/settings.json" : ".codex/hooks.json");
         var hooks = (Map<?,?>) config.get("hooks");
         var stop = (Map<?,?>) ((List<?>) hooks.get("Stop")).getFirst();
         var hook = (Map<?,?>) ((List<?>) stop.get("hooks")).getFirst();
@@ -32,7 +32,7 @@ final class HookTest {
     }
 
     private void report(String task, boolean pass) throws Exception {
-        var data = (Map<?,?>) JsonFiles.read(w, REPORT);
+        var data = (Map<?,?>) w.json(REPORT);
         require(task.equals(data.get("task")) && Boolean.valueOf(pass).equals(data.get("passed")), data.toString());
     }
 

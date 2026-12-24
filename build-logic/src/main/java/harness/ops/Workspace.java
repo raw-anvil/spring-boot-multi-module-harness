@@ -1,5 +1,7 @@
 package harness.ops;
 
+import groovy.json.JsonOutput;
+import groovy.json.JsonSlurper;
 import java.io.*;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -35,8 +37,10 @@ public record Workspace(Path root) {
         Files.writeString(path(name), body);
     }
 
-    public static void main(String[] args) throws Exception {
-        new Workspace(Path.of("").toAbsolutePath()).example("check verifyApp");
+    Object json(String name) throws IOException { return new JsonSlurper().parseText(read(name)); }
+
+    void report(String name, Object data) throws IOException {
+        write("build/reports/harness/" + name + ".json", JsonOutput.prettyPrint(JsonOutput.toJson(data)));
     }
 
     record Result(int code, String output) {}

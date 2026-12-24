@@ -98,7 +98,7 @@ public final class Agent {
         boolean passed = failure == null || checksCompleted;
         for (var cause=failure; cause!=null; cause=cause.getCause()) output.append("\n").append(cause.getMessage());
         var issues = passed ? List.<Issue>of() : diagnose(output.toString(),catalog,task);
-        JsonFiles.report(workspace, "check",Map.of("task",task,"passed",passed,"warnings",warnings,
+        workspace.report("check",Map.of("task",task,"passed",passed,"warnings",warnings,
                 "issues",issues.stream().map(Issue::data).toList()));
         issues.stream().limit(8).forEach(i -> System.err.println("["+i.id+"] "+i.detail+"\n"+i.fix));
         warnings.forEach(System.err::println);
