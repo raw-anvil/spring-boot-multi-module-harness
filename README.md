@@ -5,7 +5,7 @@
 Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 Spring 멀티모듈 템플릿이다.
 네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
 
-[검사 흐름](#검사-흐름) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
+[검사 흐름](#검사-흐름) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
 <!-- template:start -->
 [**이 템플릿으로 저장소 만들기 →**](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil) · [초기화 방법](#새-프로젝트-시작) · [벤치마크](#벤치마크)
@@ -72,6 +72,32 @@ flowchart TB
 > [!NOTE]
 > 새 저장소에서는 브랜치 보호에 GitHub Actions의 최종 `check`를 필수로 지정해야 실패한 PR의 병합을 막을 수 있다.
 
+## main 공유 캐시
+
+새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **9개 작업과 회귀 93건을 모두 실행**한다.
+
+```mermaid
+flowchart TB
+  push["main에 push · 수동 실행"] --> match{"캐시 키 일치?"}
+  match -->|일치| keep["기존 캐시 유지"]
+  match -->|부분 일치 또는 없음| build["기본 앱 빌드<br/>check · verifyApp"]
+  build -->|성공 시 저장| shared[("main 공유 캐시<br/>Gradle 배포판 · 의존성")]
+  keep --> shared
+  shared -->|복원| first["새 PR · 첫 실행"]
+  shared -->|복원| next["다른 PR · 첫 실행"]
+  first & next --> jobs["PR마다 9개 작업 실행<br/>회귀 93건 포함"]
+  classDef source fill:#DBEAFE,stroke:#2563EB,color:#172554
+  classDef cache fill:#D1FAE5,stroke:#059669,color:#064E3B
+  classDef work fill:#FEF3C7,stroke:#D97706,color:#78350F
+  class push,first,next source
+  class shared cache
+  class build,jobs work
+```
+
+[공통 액션](.github/actions/gradle/action.yml)은 러너 OS·아키텍처와 Gradle 빌드 파일, 버전 카탈로그, Wrapper 설정의 해시로 키를 만든다. **README만 바꾸면 키가 유지된다.** 각 작업의 GitHub Actions 요약에서 `hit`(정확히 일치), `fallback`(이전 캐시 복원), `miss`(복원 실패)를 확인할 수 있다.
+
+[main 캐시 준비 워크플로](.github/workflows/gradle-cache.yml)는 키가 정확히 일치하지 않을 때만 빌드하고 성공한 결과를 저장한다. 새 저장소나 캐시 만료 직후에는 다운로드 시간이 추가될 수 있다. 이때 PR의 기본 앱 작업이 저장한 캐시는 해당 PR의 재실행에만 쓰인다.
+
 <!-- template:start -->
 ## 새 프로젝트 시작
 
@@ -90,26 +116,25 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #5](https://github.com/raw-anvil/spring-harness/pull/5)의 `2dec5cc`에서 측정했다. 로컬과 CI 모두 **93개 규칙 ID가 중복이나 누락 없이 [카탈로그](config/rules.tsv)와 일치**했다.
+README만 변경한 PR에서 [main 공유 캐시](#main-공유-캐시) 적용 후 **첫 실행은 2분 13초, 재실행은 2분 15초** 걸렸다. 두 실행 모두 9개 작업이 정확한 키를 복원했고, 회귀 93개 ID가 중복이나 누락 없이 [카탈로그](config/rules.tsv)와 일치했다.
 
-| 측정 범위 | 목표 | 실측 |
+| GitHub Actions 실행 | 캐시 적중 | 회귀 검사 | 전체 시간 |
+|---|---:|---:|---:|
+| [적용 전 · PR #6](https://github.com/raw-anvil/spring-harness/actions/runs/51511727563) | 0/9 | 93/93 | 3분 30초 |
+| [적용 후 · PR #8 첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51513535690/attempts/1) | 9/9 | 93/93 | **2분 13초** |
+| [적용 후 · PR #8 재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51513535690/attempts/2) | 9/9 | 93/93 | **2분 15초** |
+
+워크플로 시작부터 최종 `check` 완료까지 대기 시간을 포함했다. 적용 후 두 번의 평균은 **2분 14초**로, 적용 전 한 번의 측정값보다 76초(약 36%) 짧았다. [main의 최초 캐시 준비](https://github.com/raw-anvil/spring-harness/actions/runs/51513110180)는 별도로 2분 45초가 걸렸다. 러너 대기 시간과 캐시 상태에 따라 결과는 달라질 수 있다.
+
+| 병렬 작업 | 첫 실행 | 재실행 |
 |---|---:|---:|
-| 로컬 `./gradlew regressionTest` · 3회 중앙값 | 15초 이내 | **12.40초** |
-| [GitHub Actions 전체 재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51509436834/attempts/2) · 캐시 적중 | 2분 내외 | **1분 59초** |
+| 기본 앱 빌드·통합·실행 검증 | 65초 | 74초 |
+| Partner 예제 통합·실행 검증 | 108초 | 116초 |
+| 회귀 검사 4개 그룹 | 58~79초 | 67~73초 |
+| Codex · Claude Code Stop 훅 | 75초 · 99초 | 109초 · 114초 |
+| 템플릿과 검사 규칙 | 104초 | 91초 |
 
-**로컬**에서는 Apple M4 Pro에서 준비 실행 1회(14.62초) 후 명령 시작부터 종료까지 11.83초, 12.40초, 12.93초가 걸렸다. 이 측정은 회귀 93건만 포함한다. 기본 앱과 예제의 실행 검증, 두 에이전트의 전체 훅 테스트는 별도 작업이다.
-
-**CI**에서는 실행 시작부터 최종 `check` 완료까지 대기 시간을 포함해 119초가 걸렸다. 아래 시간은 병렬로 실행한 각 작업의 소요 시간이다.
-
-| 작업 | 시간 | 확인한 결과 |
-|---|---:|---|
-| 기본 앱 | 73초 | 빌드, 통합 테스트, 요청 ID와 로그, MySQL 연결 |
-| Partner 예제 | 90초 | 등록·조회, 400·404 응답, DB 저장 |
-| 회귀 검사 4개 | 58~68초 | build 58초 · db 59초 · rules 67초 · architecture 68초 |
-| Stop 훅 2개 | 67~88초 | Claude Code 67초 · Codex 88초 |
-| 템플릿과 검사 규칙 | 102초 | 프로젝트 초기화, 진단, 도메인 문서 알림 |
-
-[같은 커밋의 첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51509436834/attempts/1)은 불완전한 캐시를 복원한 뒤 Maven Central에서 HTTP 429가 발생해 실패했다. 기본 앱 빌드가 의존성 캐시를 저장한 뒤 전체를 다시 실행했다. 캐시가 없는 새 저장소에서는 다운로드와 초기 빌드 시간이 추가된다.
+**로컬 회귀 93건은 중앙값 12.40초**로 15초 목표를 충족했다. [PR #5](https://github.com/raw-anvil/spring-harness/pull/5)의 `2dec5cc`에서 Apple M4 Pro로 `./gradlew regressionTest`를 실행했다. 준비 실행(14.62초) 후 세 번의 측정값은 11.83초, 12.40초, 12.93초였다. 앱 실행 검증과 두 에이전트의 전체 훅 테스트는 별도 명령이다.
 
 <!-- template:end -->
 
