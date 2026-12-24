@@ -79,7 +79,7 @@ RULE-047	switch	sourcesCheck	exhaustive	fastCheck	모든 경우를 처리하는 
 RULE-048	tab	checkstyleMain	FileTabCharacter	fastCheck	탭을 공백으로 바꾸세요.
 RULE-049	ternary	sourcesCheck	nest ternary	fastCheck	중첩된 삼항 연산을 분리하세요.
 RULE-050	todo	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
-RULE-051	ucTest	sourcesCheck	Add RegisterPartnerUseCaseTest	fastCheck	대상 클래스와 같은 이름에 Test를 붙여 테스트를 추가하세요.
+RULE-051	ucTest	sourcesCheck	Add PartnerRegisterUseCaseTest	fastCheck	대상 클래스와 같은 이름에 Test를 붙여 테스트를 추가하세요.
 RULE-052	unused	checkstyleMain	UnusedImports	fastCheck	사용하지 않는 import를 삭제하세요.
 RULE-053	nonempty test	sourcesCheck	nonempty test	fastCheck	빈 테스트에 실제 검증을 추가하세요.
 RULE-054	specific exception	sourcesCheck	specific exception	fastCheck	구체적인 예외만 처리하세요.

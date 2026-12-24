@@ -191,7 +191,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 | 상황 | 처리 |
 |---|---|
-| `// 파트너를 등록한다` | 주석을 지우고 `RegisterPartnerUseCase`처럼 의도가 드러나는 이름을 쓴다. |
+| `// 파트너를 등록한다` | 주석을 지우고 `PartnerRegisterUseCase`처럼 의도가 드러나는 이름을 쓴다. |
 | `// WHY: 이름을 저장한다` | 형식 검사는 통과하지만 동작을 반복하므로 리뷰에서 제거한다. |
 | `// WHY: 결제사가 원 단위 정수만 허용한다.` | 실제 외부 계약이라면 이유를 남기고 정수 조건도 타입이나 테스트로 검증한다. |
 
@@ -201,7 +201,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ## 규칙 관리와 진단
 
-[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/ValidBoundary.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
+[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/PartnerBoundaryEntity.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
 
 `./gradlew catalogCheck -PbaseCommit=HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
 

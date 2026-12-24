@@ -1,8 +1,8 @@
 # 큐를 통한 작업 전달
 
-TicketBatch가 TicketQueue.publish로 상담 번호를 넣고 DraftWorker가 take로 한 건을 꺼낸다. 실제 구현 MemoryTicketQueue는 프로세스 안에서 최대 100건을 보관한다. Spring 이벤트는 배치와 워커를 호출하는 동기 신호로만 쓴다.
+TicketEnqueueBatch가 TicketQueue.publish로 상담 번호를 넣고 TicketDraftCreateWorker가 take로 한 건을 꺼낸다. 실제 구현 TicketMemoryQueue는 프로세스 안에서 최대 100건을 보관한다. Spring 이벤트는 배치와 워커를 호출하는 동기 신호로만 쓴다.
 
-`./gradlew exampleFastCheck`에서 큐에 두 건을 넣은 직후 발송 횟수는 0이다. ProcessNext 이벤트를 두 번 보내면 두 건이 순서대로 처리된다.
+`./gradlew exampleFastCheck`에서 큐에 두 건을 넣은 직후 발송 횟수는 0이다. TicketDraftRun 이벤트를 두 번 보내면 두 건이 순서대로 처리된다.
 
 | 예제의 한계 | 영속 브로커 도입 시 결정할 것 |
 |---|---|

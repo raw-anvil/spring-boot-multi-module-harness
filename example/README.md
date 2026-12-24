@@ -25,13 +25,13 @@
 
 ## 내부 고객 조회부터 AI 초안 검토까지
 
-루트에서 **`./gradlew exampleFastCheck`** 를 실행한다. Docker, API 키, 외부 계정이 필요 없다. 의존성은 첫 실행 때 다운로드한다. [ExtensionFlowTest](extensions/spring-harness-api/src/test/java/com/rawanvil/harness/supportcase/ExtensionFlowTest.java)가 임시 포트에서 HTTP 서버를 열고 Spring 빈을 조립한다.
+루트에서 **`./gradlew exampleFastCheck`** 를 실행한다. Docker, API 키, 외부 계정이 필요 없다. 의존성은 첫 실행 때 다운로드한다. [ExtensionFlowTest](extensions/spring-harness-api/src/test/java/com/rawanvil/harness/ticket/ExtensionFlowTest.java)가 임시 포트에서 HTTP 서버를 열고 Spring 빈을 조립한다.
 
 ```mermaid
 flowchart LR
-  batch[TicketBatch] --> queue[(MemoryTicketQueue)]
-  queue --> worker[DraftWorker]
-  worker --> uc[CreateDraftUseCase]
+  batch[TicketEnqueueBatch] --> queue[(TicketMemoryQueue)]
+  queue --> worker[TicketDraftCreateWorker]
+  worker --> uc[TicketDraftCreateUseCase]
   uc -->|1. 주제 조회| customer[client-customer]
   uc -->|2. 초안 생성| ai[client-ai]
   uc -->|3. 검토 요청| mail[client-mail]
@@ -46,6 +46,6 @@ flowchart LR
 | [업무별 패키지 배치](docs/architecture/packages.md) | [외부 발송과 멱등성](docs/guides/external-client.md) | [워커와 배치](docs/guides/worker-batch.md) |
 | | [AI 입력과 출력 검증](docs/guides/ai-client.md) | |
 
-[확장 예제](extensions)는 임시 복사본에만 6개 모듈을 더한다. extension-demo 프로필은 테스트 컨텍스트에서만 활성화한다. 고객·모델·메일 서버는 로컬 대역이며 큐는 메모리에만 존재한다. [상담 조건](extensions/docs/domain/supportcase.md)을 참고한다.
+[확장 예제](extensions)는 임시 복사본에만 6개 모듈을 더한다. extension-demo 프로필은 테스트 컨텍스트에서만 활성화한다. 고객·모델·메일 서버는 로컬 대역이며 큐는 메모리에만 존재한다. [상담 조건](extensions/docs/domain/ticket.md)을 참고한다.
 
 `exampleFastCheck`, `exampleCheck`, `exampleCi`는 정상 흐름과 실패 처리를 실행한 뒤 복사본에 잘못된 API 의존성과 잘못된 클라이언트 패키지를 넣는다. 두 진단이 모두 나오면 `Extension flow and both negative boundary checks verified`가 표시된다. 기존 `regressionTest`의 93건은 확장 모듈을 넣기 전의 Partner 복사본에서 따로 검증한다.

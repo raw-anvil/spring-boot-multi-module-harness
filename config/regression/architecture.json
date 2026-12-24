@@ -27,8 +27,8 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/FindPartnerUseCase.java",
-        "create": "package com.rawanvil.harness.partner.application.query;\nclass FindPartnerUseCase {\npublic void run(GetPartnerUseCase other, GetPartnerQuery q) {\n        java.util.stream.Stream.of(q).map(other::execute).findFirst();\n    }\n}\n"
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerFindUseCase.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerFindUseCase {\npublic void run(PartnerGetUseCase other, PartnerGetQuery q) {\n        java.util.stream.Stream.of(q).map(other::execute).findFirst();\n    }\n}\n"
       }
     ],
     "checks": {
@@ -64,7 +64,7 @@
     "task": ":spring-harness-application:verifyTestExecution",
     "changes": [
       {
-        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
         "before": "    @Test\n",
         "after": "    @org.junit.jupiter.api.Disabled @Test\n"
       }
@@ -77,9 +77,9 @@
     "task": ":spring-harness-application:verifyTestExecution",
     "changes": [
       {
-        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
-        "before": "\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass RegisterPartnerUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new RegisterPartnerUseCase(saved::add);\n        var id = register.execute(new RegisterPartnerCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
-        "after": "class RegisterPartnerUseCaseTest { String text = \"@Test\"; }"
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
+        "before": "\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass PartnerRegisterUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new PartnerRegisterUseCase(saved::add);\n        var id = register.execute(new PartnerRegisterCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
+        "after": "class PartnerRegisterUseCaseTest { String text = \"@Test\"; }"
       }
     ],
     "checks": {
@@ -142,7 +142,7 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerRepositoryAdapter.java",
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaRepository.java",
         "before": "    }\n}\n",
         "after": "    }\n\n@org.springframework.beans.factory.annotation.Autowired Clock extra;\n}\n"
       }
@@ -168,9 +168,9 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerRepositoryAdapter.java",
-        "before": "    PartnerRepositoryAdapter(EntityManager entities, Clock clock) {\n",
-        "after": "    PartnerRepositoryAdapter(EntityManager entities, Clock clock, String one, Integer two, Boolean three) {\n"
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaRepository.java",
+        "before": "    PartnerJpaRepository(EntityManager entities, Clock clock) {\n",
+        "after": "    PartnerJpaRepository(EntityManager entities, Clock clock, String one, Integer two, Boolean three) {\n"
       }
     ],
     "checks": {
@@ -181,7 +181,7 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCase.java",
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCase.java",
         "before": "    }\n}\n",
         "after": "    }\n\npublic void extra() {}\n}\n"
       }
@@ -194,7 +194,7 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCase.java",
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCase.java",
         "before": "    }\n}\n",
         "after": "    }\n\nprivate com.rawanvil.harness.partner.application.query.PartnerReader other;\n}\n"
       }
@@ -207,9 +207,9 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/GetPartnerUseCase.java",
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerGetUseCase.java",
         "before": "    }\n}\n",
-        "after": "    }\n\nprivate com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase other;\n}\n"
+        "after": "    }\n\nprivate com.rawanvil.harness.partner.application.command.PartnerRegisterUseCase other;\n}\n"
       }
     ],
     "checks": {
@@ -220,7 +220,7 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/GetPartnerUseCase.java",
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerGetUseCase.java",
         "before": "    }\n}\n",
         "after": "    }\n\nvoid repeat() { execute(null); }\n}\n"
       }
@@ -295,7 +295,7 @@
     "task": ":spring-harness-api:test",
     "changes": [
       {
-        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerRepositoryAdapter.java",
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaRepository.java",
         "before": "    }\n}\n",
         "after": "    }\n\n@org.springframework.beans.factory.annotation.Autowired void init(Clock c) {}\n}\n"
       }

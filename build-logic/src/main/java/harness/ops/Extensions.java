@@ -32,12 +32,12 @@ final class Extensions {
     }
 
     static void verify(Workspace project) throws Exception {
-        var test = API + "/build/test-results/test/TEST-" + PACKAGE + ".supportcase.ExtensionFlowTest.xml";
+        var test = API + "/build/test-results/test/TEST-" + PACKAGE + ".ticket.ExtensionFlowTest.xml";
         require(Files.isRegularFile(project.path(test)), "Run ExtensionFlowTest");
         var client = PROJECT + "-client-ai";
         project.write(API_BUILD, project.read(API_BUILD) + "\ndependencies { implementation(project(\":" + client + "\")) }\n");
-        project.write(client + "/src/main/java/" + BASE + "/supportcase/infra/mail/Wrong.java",
-                "package " + PACKAGE + ".supportcase.infra.mail;\nclass Wrong {}\n");
+        project.write(client + "/src/main/java/" + BASE + "/ticket/infra/mail/Wrong.java",
+                "package " + PACKAGE + ".ticket.infra.mail;\nclass Wrong {}\n");
         var result = project.run(List.of("./gradlew", "modulesCheck", ":" + client + ":sourcesCheck",
                 "--continue", "--console=plain", "--max-workers=2"), Map.of(), "");
         require(result.code() != 0 && result.output().contains("api: use only [application] on the compile path")

@@ -2,11 +2,11 @@
 
 배치는 이번 실행에서 처리할 범위를 정한다. 워커는 전달받은 작업 하나를 처리한다. 예제에서는 둘 다 Spring 빈이다. 스케줄러나 독립 실행 프로세스는 띄우지 않는다.
 
-| 구분 | TicketBatch | DraftWorker |
+| 구분 | TicketEnqueueBatch | TicketDraftCreateWorker |
 |---|---|---|
-| 트리거 | QueueTickets | ProcessNext |
+| 트리거 | TicketEnqueueCommand | TicketDraftRun |
 | 처리 단위 | 전달받은 상담 번호 최대 100개 | 큐에서 꺼낸 상담 번호 1개 |
-| 책임 | 한도 확인 후 큐에 등록 | CreateDraftUseCase 호출 |
+| 책임 | 한도 확인 후 큐에 등록 | TicketDraftCreateUseCase 호출 |
 | 실패 시 확인 | 부분 등록 여부 | 꺼낸 작업의 재처리와 중복 발송 여부 |
 
 `./gradlew exampleFastCheck`에서 ExtensionFlowTest가 트리거 순서를 제어한다. 빈 큐에서 꺼내면 예외가 발생하므로 상시 실행하려면 대기, 종료 신호 및 재시도 정책을 구현해야 한다.
