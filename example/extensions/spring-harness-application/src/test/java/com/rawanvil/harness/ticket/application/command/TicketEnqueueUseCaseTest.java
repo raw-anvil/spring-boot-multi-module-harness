@@ -30,6 +30,10 @@ class TicketEnqueueUseCaseTest implements TicketQueue {
         for (int size = 101; size <= 1000; size++) {
             rejectsBeforePublishing(size);
         }
+        var sizes = new java.util.Random(130);
+        for (int sample = 0; sample < 64; sample++) {
+            rejectsBeforePublishing(sizes.nextInt(1001, 1000001));
+        }
         rejectsBeforePublishing(10000);
     }
 

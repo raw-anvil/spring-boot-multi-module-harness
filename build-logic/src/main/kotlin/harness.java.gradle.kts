@@ -78,3 +78,9 @@ if (project.name.endsWith("-api")) {
     val integrated = executionGuard("integrationTest", "verifyIntegrationExecution")
     tasks.named("check") { dependsOn(integrated) }
 }
+
+tasks.configureEach {
+    if (this !is JavaCompile) {
+        outputs.doNotCacheIf("Execute service checks on every fresh workspace") { true }
+    }
+}

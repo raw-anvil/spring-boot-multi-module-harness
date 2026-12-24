@@ -62,7 +62,7 @@ flowchart TB
 
 `./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 11개 작업 결과를 모아 병합 가능 여부를 판단한다.
 
-기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다.
+기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다. 검증용 MySQL은 컨테이너의 임시 메모리 파일 시스템에 데이터를 둔다. CI에서 프로젝트 이름을 바꾼 뒤에는 새 복사본의 Verify.java로 예제 fastCheck를 실행한다.
 
 빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 최대 두 JVM에서 병렬로 실행한다.
 
@@ -255,8 +255,8 @@ flowchart TB
 
 각 작업은 [사례 명단](config/regression/expected.json)과 실행 결과를 대조한다.
 개별 재현은 `./gradlew regressionTest -Plane=db`처럼 실행한다. PR에서는 다섯 그룹을 모두 실행한다.
-각 그룹은 독립된 임시 디렉터리를 사용한다. 회귀 검사 JVM은 CPU 수를 3으로 지정한다. 회귀 검사와 CI의 단기 실행 작업은 JIT 컴파일을 1단계로 제한한다.
-Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사와 테스트 결과는 빌드 캐시에서 가져오지 않는다.
+각 그룹은 독립된 임시 디렉터리를 사용한다. 예제 그룹은 실제 Stop 훅의 종료 코드와 보고서, 세 가지 오류의 개별 진단을 대조한다. 회귀 검사 JVM은 CPU 수를 3으로 지정한다. 회귀 검사와 CI의 단기 실행 작업은 JIT 컴파일을 1단계로 제한한다.
+CI와 로컬 회귀 검사에서 Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사와 테스트 결과는 빌드 캐시에서 가져오지 않는다.
 
 동시 실행 시 Gradle 캐시 잠금 경합을 줄이기 위해 build는 기본 Gradle 홈을 사용하고 나머지 네 그룹은 `.gradle/regression/<그룹>`에 캐시와 데몬을 따로 둔다.
 기존 Gradle 배포판, JDK, 사용자 설정은 심볼릭 링크로 공유한다. 단일 그룹 실행과 CI는 기본 Gradle 홈을 사용한다.

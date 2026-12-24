@@ -56,14 +56,6 @@ public final class Regression {
         var env = environment(w,name,parallel);
         Files.writeString(w.path("gradle.properties"), "\norg.gradle.workers.max=3\norg.gradle.caching=true\n",
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        Files.writeString(w.path("build-logic/src/main/kotlin/harness.java.gradle.kts"), """
-
-                tasks.configureEach {
-                    if (this !is JavaCompile) {
-                        outputs.doNotCacheIf("Always execute regression verification") { true }
-                    }
-                }
-                """, StandardOpenOption.APPEND);
         var seen = new HashSet<String>();
         try (var build = new FixtureBuild(w,env,installation,home)) {
             if (name.equals("build")) {

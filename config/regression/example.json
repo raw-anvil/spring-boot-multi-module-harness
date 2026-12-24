@@ -20,7 +20,7 @@
     "checks": {
       "EX-001": "",
       "EX-002": "size=102",
-      "EX-003": "error:"
+      "EX-003": "TicketEnqueueBatch.java:"
     }
   }
 ]

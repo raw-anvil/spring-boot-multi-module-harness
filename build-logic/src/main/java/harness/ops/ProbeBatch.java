@@ -77,8 +77,7 @@ final class ProbeBatch {
                     "\ntasks.test { systemProperty(\"fixtureClasspath\", classpath.asPath) }\n",StandardOpenOption.APPEND);
         } else {
             var test = API + "/src/integrationTest/java/" + BASE + "/PartnerApiIntegrationTest.java";
-            var body = w.read(test).stripTrailing().replace("DB.start();",
-                    "DB.withTmpFs(java.util.Map.of(\"/var/lib/mysql\", \"rw\")); DB.start();");
+            var body = w.read(test).stripTrailing();
             w.write(test, body.substring(0,body.length()-1) + w.read(FIXTURES + "schema.txt") + "}\n");
         }
         var task = architecture ? "test" : "integrationTest";
