@@ -86,6 +86,7 @@ def plan(project, package):
         if name == ".github/CODEOWNERS":
             text = text.replace("@raw-anvil", "@" + account)
         text = text.replace(PROJECT, project).replace(PACKAGE, package)
+        text = text.replace(PACKAGE.replace(".", "/"), package.replace(".", "/"))
         text = text.replace("harness.jar", project + ".jar").replace("# Spring Harness", "# " + project)
         if text != original or dst != src:
             yield src, dst, text.encode()
