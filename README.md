@@ -5,7 +5,7 @@
 Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 Spring 멀티모듈 템플릿이다.
 네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner와 외부 연동 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
 
-[검사 흐름](#검사-흐름) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
+[검사 흐름](#검사-흐름) · [MySQL 작업 큐](#mysql-작업-큐와-transactional-outbox) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
 <!-- template:start -->
 [**이 템플릿으로 저장소 만들기 →**](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil) · [초기화 방법](#새-프로젝트-시작) · [벤치마크](#벤치마크)
@@ -64,7 +64,7 @@ flowchart TB
 
 `./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 11개 작업 결과를 모아 병합 가능 여부를 판단한다.
 
-기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다. 검증용 MySQL은 컨테이너의 임시 메모리 파일 시스템에 데이터를 둔다. CI에서 프로젝트 이름을 바꾼 뒤에는 새 복사본의 Verify.java로 예제 fastCheck를 실행한다.
+기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다. 예제 통합 테스트는 MySQL 컨테이너를 유지한 채 앱을 재시작해 미전송 요청이 남는지 확인한다. CI에서 프로젝트 이름을 바꾼 뒤에는 새 복사본의 Verify.java로 예제 fastCheck를 실행한다.
 
 빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 최대 두 JVM에서 병렬로 실행한다.
 
@@ -79,6 +79,44 @@ flowchart TB
 
 > [!NOTE]
 > 새 저장소에서는 브랜치 보호에 GitHub Actions의 최종 `check`를 필수로 지정해야 실패한 PR의 병합을 막을 수 있다.
+
+## MySQL 작업 큐와 Transactional Outbox
+
+[상담 초안 예제](example/docs/guides/messaging.md)는 초안 생성과 검토함 전송을 분리한다. **초안 저장과 전송 요청 기록은 함께 커밋한다.** 검토함이 일시적으로 응답하지 않아도 저장한 초안을 그대로 다시 보낼 수 있다. 두 테이블은 확장 예제에서만 생성하며 기본 네 모듈에는 추가하지 않는다.
+
+```mermaid
+sequenceDiagram
+    participant B as 등록 배치
+    participant DB as MySQL
+    participant W as 초안 워커
+    participant R as 전송 워커
+    participant I as 검토함
+    B->>DB: ticket_job 등록 (최대 100건)
+    W->>DB: 실행 직전 한 건 선점 후 커밋
+    W->>W: 트랜잭션 밖에서 고객 조회와 AI 호출
+    rect rgb(226, 240, 253)
+        Note over DB,W: 한 트랜잭션
+        W->>DB: 초안 저장과 작업 완료
+        W->>DB: ticket_outbox에 전송 요청 추가
+        DB-->>W: 함께 커밋하거나 롤백
+    end
+    R->>DB: 미전송 요청 한 건 선점 후 커밋
+    R->>I: 상담 번호를 멱등 키로 전송
+    alt 성공 응답
+        R->>DB: sent_at 기록
+    else 응답 유실 또는 전송 오류
+        R->>DB: 재시도 시각 또는 최종 실패 기록
+    end
+```
+
+| 장애 상황 | 처리 방식 |
+|---|---|
+| 두 워커가 같은 작업을 요청한다 | `FOR UPDATE SKIP LOCKED`로 잠긴 행을 건너뛰고 한 건씩 선점한다. |
+| 워커가 처리 중 멈춘다 | 60초 후 재선점할 수 있다. 완료와 실패는 유효한 선점 시각과 토큰이 모두 일치할 때만 반영한다. |
+| 전송 후 응답이 유실된다 | 같은 키로 재전송한다. 예제 검토함은 상담당 초안 하나를 가정하고 중복 저장을 막는다. |
+| 처리에 실패한다 | 30초 뒤부터 재시도할 수 있다. 최초 시도를 포함해 3회 실패하면 최종 실패로 남긴다. |
+
+워커는 Spring 이벤트로 실행한다. 상시 폴링은 없으므로 재시도 시각이 지나면 다음 실행 신호에서 처리한다. `./gradlew exampleCheck`로 Docker에서 [MySQL 통합 테스트](example/extensions/spring-harness-api/src/integrationTest/java/com/rawanvil/harness/ticket/TicketOutboxIntegrationTest.java)를 실행할 수 있다.
 
 ## main 공유 캐시
 
@@ -124,47 +162,48 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #13](https://github.com/raw-anvil/spring-harness/pull/13)의 최종 커밋에서 **로컬 회귀 검사 130건은 캐시 준비 후 중앙값 11.96초**, **전체 CI는 1분 42초와 1분 45초**를 기록했다. 회귀 검사는 각 위반에 지정된 진단이 나오는지 측정한다. AI의 기능 구현 성공률은 별도로 평가해야 한다.
+[PR #15](https://github.com/raw-anvil/spring-harness/pull/15)에서 MySQL 작업 큐와 Outbox를 추가한 뒤 **로컬 회귀 검사 130건은 단독 실행 중앙값 12.44초**, **전체 CI는 1분 50초**를 기록했다. 아래 시간은 하네스 검증에 걸린 시간이다. 작업 큐의 처리량과 전송 지연은 측정하지 않았다.
 
 ### 로컬 회귀 검사
 
-Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다. 네 번 모두 130건을 통과했다.
+Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다. 여섯 번 모두 130건을 통과했다.
 
 | 실행 조건 | 측정값 | 15초 목표 |
 |---|---:|---|
-| 빌드 로직 변경 직후 첫 실행 | 38.15초 | 초과 |
-| 캐시 준비 후 연속 3회 | 12.86초 · 11.68초 · 11.96초 | 모두 충족 |
+| 캐시 준비 후 단독 실행 | 13.91초 · 12.44초 · 11.32초 | 모두 충족 |
+| 훅 등 다른 검증과 동시 실행 | 26.26초 · 17.71초 · 15.65초 | 모두 초과 |
 
 ### GitHub Actions 전체 CI
 
 | 실행 | Gradle 캐시 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
 |---|---|---:|---:|---:|
-| [1차](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/1) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 42초** |
-| [2차](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/2) | 11개 모두 정확히 일치 | 130/130 | 6/6 | **1분 45초** |
+| [#13 첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/1) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 42초** |
+| [#13 재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/2) | 11개 모두 정확히 일치 | 130/130 | 6/6 | **1분 45초** |
+| [#15 MySQL 큐 도입](https://github.com/raw-anvil/spring-harness/actions/runs/51529847715) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 50초** |
 
-두 실행 모두 로그의 130개 ID가 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/c9d5e6665e6600e66c39bbd12672e1ce526fe9c2/config/rules.tsv)과 중복이나 누락 없이 일치했다. 확장 경계 6건은 130건과 별도로 원본 예제와 프로젝트 이름을 바꾼 복사본에서 각각 검증했다.
+PR #15의 로그에서 확인한 130개 ID가 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/ad13378bc66ac0238ed62d5e065d4ceca07f6668/config/rules.tsv)과 중복이나 누락 없이 일치했다. 확장 경계 검사 6건과 MySQL 큐 통합 테스트 6건은 회귀 130건과 별도로 실행했다.
 
 <details>
 <summary>병렬 작업 11개와 최종 검사의 소요 시간</summary>
 
-| 작업 | 1차 | 2차 |
-|---|---:|---:|
-| 기본 앱 빌드·통합·실행 검증 | 74초 | 60초 |
-| 예제 정적 검사·테스트·경계 검증 | 83초 | 79초 |
-| 예제 API·MySQL 실행 검증 | 66초 | 57초 |
-| 예제 회귀 3건 | 71초 | 62초 |
-| DB 회귀 5건 | 57초 | 63초 |
-| 코드 규칙 71건 | 69초 | 47초 |
-| 아키텍처 42건 | 53초 | 70초 |
-| 빌드 회귀 9건 | 54초 | 80초 |
-| Codex Stop 훅 | 78초 | 80초 |
-| Claude Code Stop 훅 | 83초 | 71초 |
-| 템플릿 초기화와 검사 규칙 | 67초 | 66초 |
-| 최종 `check` | 3초 | 3초 |
+| 작업 | #13 첫 실행 | #13 재실행 | #15 MySQL 큐 |
+|---|---:|---:|---:|
+| 기본 앱 빌드·통합·실행 검증 | 74초 | 60초 | 77초 |
+| 예제 정적 검사·테스트·경계 검증 | 83초 | 79초 | 94초 |
+| 예제 API·MySQL 실행 검증 | 66초 | 57초 | 54초 |
+| 예제 회귀 3건 | 71초 | 62초 | 58초 |
+| DB 회귀 5건 | 57초 | 63초 | 66초 |
+| 코드 규칙 71건 | 69초 | 47초 | 57초 |
+| 아키텍처 42건 | 53초 | 70초 | 46초 |
+| 빌드 회귀 9건 | 54초 | 80초 | 59초 |
+| Codex Stop 훅 | 78초 | 80초 | 65초 |
+| Claude Code Stop 훅 | 83초 | 71초 | 92초 |
+| 템플릿 초기화와 검사 규칙 | 67초 | 66초 | 67초 |
+| 최종 `check` | 3초 | 3초 | 2초 |
 
 </details>
 
-전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 배정 대기를 포함한다. 11개 작업이 모두 끝나야 최종 검사가 시작된다. 캐시가 적중해도 테스트와 앱 기동은 다시 실행하므로 두 번의 측정만으로 매번 2분 안에 끝난다고 보장할 수는 없다.
+전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 배정 대기를 포함한다. 11개 작업이 모두 끝나야 최종 검사가 시작된다. 캐시가 적중해도 테스트와 앱 기동은 다시 실행하므로 이번 측정만으로 매번 2분 안에 끝난다고 보장할 수는 없다.
 
 <!-- template:end -->
 
