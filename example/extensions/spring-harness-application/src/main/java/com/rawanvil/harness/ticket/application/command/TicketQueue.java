@@ -1,7 +1,13 @@
 package com.rawanvil.harness.ticket.application.command;
 
-public interface TicketQueue {
-    void publish(String ticket);
+import java.util.List;
 
-    String take();
+public interface TicketQueue {
+    void publish(List<String> ids);
+
+    TicketLease claim();
+
+    void complete(TicketLease lease, String draft);
+
+    boolean fail(TicketLease lease);
 }

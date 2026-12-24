@@ -13,6 +13,6 @@ public class TicketEnqueueUseCase {
     }
 
     public void execute(TicketEnqueueCommand command) {
-        command.ids().forEach(tickets::publish);
+        tickets.publish(command.ids());
     }
 }

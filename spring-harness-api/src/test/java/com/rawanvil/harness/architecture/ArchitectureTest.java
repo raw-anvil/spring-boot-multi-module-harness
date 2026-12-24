@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class ArchitectureTest {
     private static final String ROOT = "com.rawanvil.harness";
-    private static final Set<String> TECHNOLOGIES = Set.of("Jpa", "Http", "Memory");
+    private static final Set<String> TECHNOLOGIES = Set.of("Jpa", "Http", "Memory", "Jdbc");
     private static final Set<String> RELATIONS = Set.of("ManyToOne", "OneToMany", "OneToOne", "ManyToMany");
     private static final Set<String> INJECT = Set.of("Autowired", "Inject", "Resource", "Value", "PersistenceContext");
 

@@ -9,20 +9,20 @@ public class TicketDraftCreateUseCase {
     private final TicketQueue tickets;
     private final TicketCustomerClient customers;
     private final TicketDraftClient generator;
-    private final TicketReviewNotifier mailbox;
 
     public TicketDraftCreateUseCase(TicketQueue tickets, TicketCustomerClient customers,
-            TicketDraftClient generator, TicketReviewNotifier mailbox) {
+            TicketDraftClient generator) {
         this.tickets = tickets;
         this.customers = customers;
         this.generator = generator;
-        this.mailbox = mailbox;
     }
 
     public void execute() {
-        var ticket = tickets.take();
-        var topic = customers.topic(ticket);
-        var draft = generator.draft(topic);
-        mailbox.submit(ticket, draft);
+        var lease = tickets.claim();
+        lease.guard(() -> {
+            var topic = customers.topic(lease.ticket());
+            var draft = generator.draft(topic);
+            tickets.complete(lease, draft);
+        }, tickets::fail);
     }
 }
