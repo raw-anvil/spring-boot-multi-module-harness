@@ -6,6 +6,6 @@
 
 저장 구현은 실행 시 Spring이 조립한다. 컴파일 시에도 API에서 저장 구현을 볼 수 있게 하면 HTTP 응답에 JPA 타입이 섞여도 발견이 늦어진다.
 읽기 포트는 조회 모델을 소유하는 application에 두고, 저장 계약은 업무 모델을 소유하는 domain에 둔다.
-이 결정의 영향을 확인할 때 `PartnerController`, `PartnerReaderAdapter`, `PartnerRepositoryAdapter`, `ArchitectureTest`와 루트의 `modulesCheck`를 함께 본다.
+이 결정의 영향을 확인할 때 [예제](../../example/README.md), `ArchitectureTest`와 루트의 `modulesCheck`를 함께 본다.
 
 결정이 바뀌면 새 번호의 문서를 작성하고 이 문서 첫 줄에 대체 경로를 추가한다.

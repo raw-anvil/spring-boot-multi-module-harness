@@ -1,12 +1,12 @@
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import tempfile
 import unittest
 
 import catalog
+import sample
 import check
 
 ROOT = catalog.ROOT
@@ -44,18 +44,12 @@ class Contracts(unittest.TestCase):
             )
             data = (folder / "build/reports/harness/verify-failure.json").read_text()
             self.assertNotIn("private", data + result.stderr)
-            self.assertEqual(2, json.loads(data)["partnerRows"])
+            self.assertEqual(2, json.loads(data)["rowCount"])
             self.assertEqual("one", json.loads(data)["events"][0]["requestId"])
 
     def test_agents(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = shutil.copytree(
-                ROOT,
-                Path(tmp) / "project with spaces",
-                ignore=shutil.ignore_patterns(
-                    ".gradle", ".git", ".kotlin", "build", "__pycache__", ".env", ".idea"
-                ),
-            )
+            root = sample.create(Path(tmp) / "project with spaces")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True)
             subprocess.run(["git", "add", "."], cwd=root, check=True)
             subprocess.run(

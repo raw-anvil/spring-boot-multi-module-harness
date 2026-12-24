@@ -3,6 +3,7 @@
 **Java 25 · Spring Boot 4.1 · Gradle 9 · MySQL 8.0**
 
 Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 Spring 멀티모듈 템플릿이다.
+네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
 
 [검사 흐름](#검사-흐름) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
@@ -42,7 +43,7 @@ flowchart TB
 |---|---|---|
 | Controller에서 JPA Entity를 사용한다 | Java 컴파일 | API 모듈에서 저장 구현 타입을 볼 수 없다. |
 | 컴파일을 통과시키려고 `runtimeOnly`를 `implementation`으로 바꾼다 | `modulesCheck` | 저장 구현을 런타임에만 연결하라는 진단이 나온다. |
-| 파트너 단건 조회에서 SQL이 두 번 실행된다 | MySQL 통합 테스트 | 예상한 SQL 1건과 실제 실행 건수가 다르다고 알려준다. |
+| 예제의 파트너 단건 조회에서 SQL이 두 번 실행된다 | MySQL 통합 테스트 | 예상한 SQL 1건과 실제 실행 건수가 다르다고 알려준다. |
 | 검사기를 수정해 기존 위반이 허용된다 | 회귀 검사 | 기대한 진단이 나오지 않은 사례를 찾을 수 있다. |
 
 > [!NOTE]
@@ -66,6 +67,8 @@ flowchart TB
 
 ## 벤치마크
 
+예제를 분리하기 전 측정한 기록이다.
+
 | 측정 범위 | 조건 | 실측 시간 |
 |---|---|---:|
 | 로컬 회귀 검사 93건 | Apple M4 Pro · 캐시 준비 후 3회 중앙값 | **12.54초** |
@@ -79,14 +82,19 @@ PR 시간은 워크플로 시작부터 최종 `check`가 끝날 때까지다. �
 
 ## 로컬 실행
 
-[Partner 예제](docs/domain/partner.md)를 실행하려면 JDK 25와 Docker를 준비한다. 로컬 검증에는 Bash, curl, Python 3, OpenSSL도 필요하다.
-`./scripts/verify.sh`는 임시 MySQL 8.0.46과 앱을 시작하고 실제 요청과 저장 결과를 확인한 뒤 종료한다.
-MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지원 버전을 별도로 검토한다.
+JDK 25, Docker, Bash, curl, Python 3, OpenSSL을 준비한다.
 
-직접 실행하려면 로컬 DB의 DB_URL, DB_USER, DB_PASSWORD를 환경 변수로 넣고
-`./gradlew :spring-harness-api:bootRun --args='--spring.profiles.active=local'`을 실행한다.
-등록은 `POST /partners`에 `{"name":"Sample"}`을 보내고 반환된 UUID를 `GET /partners/{id}`에 사용한다.
-권한 검증이 없는 로컬 예제를 외부에 공개하지 않는다.
+| 목적 | 명령 |
+|---|---|
+| Docker 없이 정적 검사와 단위 테스트 실행 | `./gradlew fastCheck` |
+| 실제 MySQL에서 앱 기동과 스키마 검사까지 실행 | `./gradlew check` |
+| 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./scripts/verify.sh` |
+| 예제의 등록·조회와 DB 저장 확인 | `python3 scripts/sample.py verify` |
+
+첫 업무는 루트 네 모듈의 동일한 업무 패키지에 작성한다. 첫 Flyway 마이그레이션은 `spring-harness-storage-db/src/main/resources/db/migration/V1__<설명>.sql`부터 시작한다. HTTP와 저장 검증은 `scripts/verify.sh`가 불러오는 `scripts/requests.sh`에 추가한다.
+
+직접 실행할 때는 로컬 DB의 `DB_URL`, `DB_USER`, `DB_PASSWORD`를 설정하고 `./gradlew :spring-harness-api:bootRun`을 실행한다.
+MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지원 버전을 별도로 검토한다.
 
 ## Codex와 Claude Code
 
@@ -100,7 +108,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ## 문서 검증
 
-`./gradlew docsCheck`는 `AGENTS.md`와 `docs/**/*.md`의 로컬 링크를 확인한다. 문서 안의 앵커는 검사하지 않는다. `docs/domain`에서 관련 코드는 `클래스` 또는 `클래스.메서드`처럼 백틱으로 감싼다. 예시는 [파트너 문서](docs/domain/partner.md)를 참고한다. 운영 코드와 테스트의 Java 선언을 대조하며, 링크나 선언이 없으면 문서 경로와 누락된 이름을 출력하고 검사를 실패시킨다.
+`./gradlew docsCheck`는 `AGENTS.md`와 `docs/**/*.md`의 로컬 링크를 확인한다. 문서 안의 앵커는 검사하지 않는다. `docs/domain`에서 관련 코드는 `클래스` 또는 `클래스.메서드`처럼 백틱으로 감싼다. 예시는 [파트너 문서](example/docs/domain/partner.md)를 참고한다. 운영 코드와 테스트의 Java 선언을 대조하며, 링크나 선언이 없으면 문서 경로와 누락된 이름을 출력하고 검사를 실패시킨다.
 
 도메인 운영 코드가 바뀌었지만 같은 업무 문서가 없거나 그대로라면 Stop 훅은 검사 결과와 함께 업무별로 한 번만 수정을 요청한다. 업무 규칙이 그대로라면 답변에 이유를 남긴다. CI에서는 이 알림만 경고로 처리한다. 실제로 깨진 링크나 코드 참조는 계속 오류로 처리한다.
 
@@ -125,7 +133,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 `python3 scripts/catalog.py HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
 
 HTTP 응답의 X-Request-ID를 ECS JSON 로그의 requestId와 대조한다. 통합 테스트는 등록과 조회의 Hibernate prepared statement 수를 각각 1개로 검증한다. 통계는 테스트 전용이며 같은 SessionFactory의 동시 요청을 합산하므로 격리된 환경에서 실행한다.
-`./scripts/verify.sh`가 실패하면 `build/reports/harness/verify-failure.json`과 표준 오류에서 실패 단계, HTTP 상태, 응답 크기, 행 수와 최근 로그 요약을 확인한다. 본문과 DB 비밀번호는 보고서에 저장하지 않는다.
+`./scripts/verify.sh`가 실패하면 `build/reports/harness/verify-failure.json`과 표준 오류에서 실패 단계, HTTP 상태, 응답 크기, DB 집계 값와 최근 로그 요약을 확인한다. 본문과 DB 비밀번호는 보고서에 저장하지 않는다.
 
 ## build-logic 적용 흐름
 
@@ -157,7 +165,7 @@ flowchart TB
 
 ## 회귀 검사
 
-[GitHub Actions](.github/workflows/check.yml)는 다섯 작업을 병렬로 실행한다. Gradle check, API 검증, 빌드 회귀 검사는 각각 한 러너를 사용한다. DB 회귀 검사와 에이전트 훅 검사는 한 러너를 공유한다. 나머지 러너에서는 rules와 architecture를 순서대로 실행해 Gradle 데몬을 재사용한다. rules가 실패해도 architecture를 실행한다.
+[GitHub Actions](.github/workflows/check.yml)는 여섯 작업을 병렬로 실행한다. 별도 러너에서 예제의 check와 verify를 실행한다. Gradle check, API 검증, 빌드 회귀 검사는 각각 한 러너를 사용한다. DB 회귀 검사와 에이전트 훅 검사는 한 러너를 공유한다. 나머지 러너에서는 rules와 architecture를 순서대로 실행해 Gradle 데몬을 재사용한다. rules가 실패해도 architecture를 실행한다.
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|

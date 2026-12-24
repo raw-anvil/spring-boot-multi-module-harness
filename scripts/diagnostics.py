@@ -49,7 +49,7 @@ def report(folder, phase, status, rows):
         phase=phase,
         status=status,
         responseBytes=body.stat().st_size if body.exists() else 0,
-        partnerRows=int(rows) if rows.isdigit() else None,
+        rowCount=int(rows) if rows.isdigit() else None,
         events=summary[-10:],
     )
     target = Path("build/reports/harness/verify-failure.json")

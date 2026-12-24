@@ -3,15 +3,15 @@
 ## 구조와 읽을 곳
 - 기능 하나는 네 모듈에 같은 업무 패키지 이름으로 나뉜다. 작업 전에 업무 이름으로 전체를 검색한다.
 - API가 HTTP를 처리하고 application이 흐름을 조율한다. domain은 업무 규칙을, storage-db는 저장과 조회를 맡는다.
-- `partner`를 변경할 때 [업무 문서](docs/domain/partner.md)를 읽는다.
+- 업무 변경 전에 `docs/domain/<업무>.md`를 읽는다. 첫 기능을 추가할 때 해당 문서를 만든다.
 - 모듈이나 의존 방향을 바꾸려 할 때 [모듈 결정](docs/decisions/0001-modules.md)을 읽는다.
-- 새 기능은 네 모듈의 `partner` 코드를 읽고 같은 모양으로 만든다.
+- [예제](example/README.md)는 임시 프로젝트에서만 실행한다. 실제 업무 코드는 루트의 네 모듈에 둔다.
 
 ## 작업 순서
 1. 변경된 동작을 보여주는 테스트를 작성한다.
 2. 업무 규칙과 상태 변경은 domain 객체의 메서드에 둔다. 숫자를 맞추려고 의미 없이 나누지 않는다.
 3. 메서드 이름으로 의도를 설명한다. private 메서드가 늘면 다른 타입에 속하는 책임인지 검토한다.
-4. 새 API를 추가하면 scripts/verify.sh에 실제 호출과 결과 확인을 추가한다.
+4. 새 API를 추가하면 scripts/verify.sh가 호출하는 scripts/requests.sh에 실제 호출과 결과 확인을 추가한다.
 5. 업무 규칙을 바꾸면 docs/domain의 해당 문서도 같은 PR에서 현재 동작으로 갱신한다.
 6. 개발 중 `python3 scripts/check.py`를 실행한다. 완료 전 `./gradlew check`와 `./scripts/verify.sh`를 실행한다.
 

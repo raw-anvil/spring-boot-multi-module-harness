@@ -32,11 +32,29 @@ class TemplateTest(unittest.TestCase):
         )
         self.assertEqual(code, result.returncode, result.stderr)
 
+    def test_example_is_isolated_after_init(self):
+        self.initialize("crm", "io.example.customer.app")
+        self.assertFalse(list(self.root.glob("crm-*/src/**/*Partner*.java")))
+        self.assertFalse(list(self.root.glob("crm-*/src/**/V*.sql")))
+        migration = self.root / "crm-storage-db/src/main/resources/db/migration/V1__first.sql"
+        migration.parent.mkdir(parents=True, exist_ok=True)
+        migration.write_text("SELECT 1;")
+        subprocess.run(
+            [sys.executable, "-c", "import sample; sample.create(sample.ROOT.parent / 'fixture')"],
+            cwd=self.root / "scripts",
+            check=True,
+        )
+        fixture = self.root.parent / "fixture"
+        self.assertFalse((fixture / migration.relative_to(self.root)).exists())
+        self.assertTrue(migration.exists())
+        self.assertEqual(1, len(list(fixture.glob("crm-*/src/**/PartnerController.java"))))
+        self.assertEqual(1, len(list(fixture.glob("crm-*/src/**/V1__create_partner.sql"))))
+
     def test_move_every_module_file(self):
         files = self.git("ls-files").splitlines()
         self.initialize("crm", "io.example.customer.app")
         for name in files:
-            if not name.startswith("spring-harness-"):
+            if not name.startswith(("spring-harness-", "example/spring-harness-")):
                 continue
             path = name.replace("spring-harness-", "crm-", 1).replace(
                 "com/rawanvil/harness", "io/example/customer/app"
