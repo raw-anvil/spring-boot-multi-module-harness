@@ -66,3 +66,54 @@ val modulesCheck = tasks.register("modulesCheck") {
     }
 }
 fastCheck.configure { dependsOn(modulesCheck) }
+
+val workspace = harness.ops.Workspace(projectDir.toPath())
+val lane = providers.gradleProperty("lane").orElse("")
+val userHome = gradle.gradleUserHomeDir.toPath()
+tasks.register("regressionTest") {
+    doLast { harness.ops.Regression(workspace, userHome).run(lane.get()) }
+}
+
+val baseCommit = providers.gradleProperty("baseCommit").orElse("")
+tasks.register("catalogCheck") {
+    doLast { harness.ops.Catalog(workspace, baseCommit.get()) }
+}
+fastCheck.configure { dependsOn("catalogCheck") }
+tasks.register("prCheck") {
+    doLast { harness.ops.Agent.ci(workspace, baseCommit.get()) }
+}
+
+tasks.register("agentCheck") {
+    val agent = harness.ops.Agent(workspace, providers.gradleProperty("stop").isPresent)
+    if (agent.task().isNotEmpty()) {
+        dependsOn(agent.task())
+        logging.addStandardOutputListener(agent::capture)
+        logging.addStandardErrorListener(agent::capture)
+        gradle.buildFinished { agent.finish(failure) }
+        doLast {
+            if (agent.warned()) throw GradleException("Review domain changes")
+        }
+    }
+}
+
+tasks.register("verifyApp") {
+    dependsOn(":spring-harness-api:bootJar")
+    doLast { harness.ops.Smoke(workspace).run() }
+}
+mapOf("exampleCheck" to "check", "exampleVerify" to "verifyApp", "exampleRun" to "run").forEach { (name, action) ->
+    tasks.register(name) { doLast { workspace.example(action) } }
+}
+
+val projectName = providers.gradleProperty("projectName").orElse("")
+val basePackage = providers.gradleProperty("basePackage").orElse("")
+tasks.register("initProject") {
+    doLast { harness.ops.Initialize.run(workspace, projectName.get(), basePackage.get()) }
+}
+
+val suite = providers.gradleProperty("suite").orElse("")
+tasks.register("harnessTest") {
+    doLast { harness.ops.HarnessTest.run(workspace, suite.get()) }
+}
+tasks.register("exampleFastCheck") {
+    doLast { workspace.example("fastCheck") }
+}

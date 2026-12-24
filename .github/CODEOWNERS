@@ -6,7 +6,6 @@
 /config/ @raw-anvil
 **/architecture/ @raw-anvil
 **/src/integrationTest/ @raw-anvil
-/scripts/ @raw-anvil
 /.claude/ @raw-anvil
 /.github/ @raw-anvil
 

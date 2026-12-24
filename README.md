@@ -17,7 +17,7 @@ Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 
 
 ```mermaid
 flowchart TB
-  edit["코드 변경"] -->|Stop 훅 또는 직접 실행| local["scripts/check.py<br/>카탈로그 · fastCheck"]
+  edit["코드 변경"] -->|Stop 훅 또는 직접 실행| local["agentCheck<br/>카탈로그 · fastCheck"]
   local -->|실패| fix["진단 확인 후 수정"]
   fix --> edit
   local -->|통과 후 PR 생성| pr["GitHub Actions"]
@@ -53,17 +53,17 @@ flowchart TB
 ## 새 프로젝트 시작
 
 1. [Use this template](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil)에서 새 저장소를 만들고 기본 브랜치를 복제한다.
-2. 새 저장소 루트에서 프로젝트명과 Java 기본 패키지를 지정한다. Python 3.9 이상과 Git이 필요하다.
+2. 새 저장소 루트에서 프로젝트명과 Java 기본 패키지를 지정한다. JDK 25와 Git이 필요하다.
 
    ```bash
-   python3 scripts/init.py order-service com.example.orders
+   ./gradlew initProject -PprojectName=order-service -PbasePackage=com.example.orders
    ```
 
-3. JDK 25와 Docker를 준비하고 `./gradlew check`, `./scripts/verify.sh`, `python3 scripts/regression.py`로 확인한다. 변경을 검토한 뒤 새 저장소에 커밋한다.
+3. JDK 25와 Docker를 준비하고 `./gradlew check`, `./gradlew verifyApp`, `./gradlew regressionTest`로 확인한다. 변경을 검토한 뒤 새 저장소에 커밋한다.
 
 프로젝트명은 영문 소문자로 시작하고 소문자, 숫자와 단어 사이 하이픈을 쓴다. 패키지는 소문자와 숫자로 된 세그먼트를 점으로 잇는다. 기본 예제의 120자 줄 제한에 맞춰 패키지는 61자까지 허용한다.
 
-초기화는 변경 사항이 없는 복사본에서 한 번 실행한다. 네 모듈, 패키지, 테스트, 빌드 규칙과 실행 JAR을 바꾸고 이 안내와 초기화 스크립트를 제거한다. 자동 커밋이나 push는 하지 않는다. GitHub origin에서 CODEOWNERS 소유자를 가져온다. 소유자를 확인할 수 없으면 파일을 제거한다. 조직 저장소라면 쓰기 권한이 있는 팀이나 사용자로 변경한다. 브랜치 보호와 훅 승인은 새 저장소에서 따로 설정한다.
+초기화는 변경 사항이 없는 복사본에서 한 번 실행한다. 네 모듈, 패키지, 테스트, 빌드 규칙과 실행 JAR을 바꾸고 이 안내를 제거한다. 자동 커밋이나 push는 하지 않는다. GitHub origin에서 CODEOWNERS 소유자를 가져온다. 소유자를 확인할 수 없으면 파일을 제거한다. 조직 저장소라면 쓰기 권한이 있는 팀이나 사용자로 변경한다. 브랜치 보호와 훅 승인은 새 저장소에서 따로 설정한다.
 
 ## 벤치마크
 
@@ -75,36 +75,36 @@ flowchart TB
 | PR 전체 · [실행 기록](https://github.com/raw-anvil/spring-harness/actions/runs/51498883155) | Gradle 캐시 적중 · `4b72345` | **1분 55초** |
 | PR 전체 · [실행 기록](https://github.com/raw-anvil/spring-harness/actions/runs/51499964484) | Gradle 캐시 없음 · `dad6494` | **3분 31초** |
 
-로컬은 `d9e9e75`에서 `python3 scripts/regression.py`의 시작부터 종료까지 측정했다. 세 번 모두 93건을 검출했고 각각 14.76초, 12.54초, 11.64초가 걸렸다. 이 시간에는 별도 명령으로 실행하는 API 검증과 훅 테스트가 포함되지 않는다.
+로컬은 `d9e9e75`에서 이전 회귀 명령의 시작부터 종료까지 측정했다. 세 번 모두 93건을 검출했고 각각 14.76초, 12.54초, 11.64초가 걸렸다. 이 시간에는 별도 명령으로 실행하는 API 검증과 훅 테스트가 포함되지 않는다.
 
 PR 시간은 워크플로 시작부터 최종 `check`가 끝날 때까지다. 커밋과 러너 상태도 달라 두 기록의 차이를 캐시 효과만으로 해석할 수 없다. 새 프로젝트의 첫 실행에는 의존성 다운로드와 초기 빌드 시간이 추가된다.
 <!-- template:end -->
 
 ## 로컬 실행
 
-JDK 25, Docker, Bash, curl, Python 3, OpenSSL을 준비한다.
+JDK 25, Docker, Git, Bash를 준비한다.
 
 | 목적 | 명령 |
 |---|---|
 | Docker 없이 정적 검사와 단위 테스트 실행 | `./gradlew fastCheck` |
 | 실제 MySQL에서 앱 기동과 스키마 검사까지 실행 | `./gradlew check` |
-| 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./scripts/verify.sh` |
-| 예제의 등록·조회와 DB 저장 확인 | `python3 scripts/sample.py verify` |
+| 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./gradlew verifyApp` |
+| 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
 
-첫 업무는 루트 네 모듈의 동일한 업무 패키지에 작성한다. 첫 Flyway 마이그레이션은 `spring-harness-storage-db/src/main/resources/db/migration/V1__<설명>.sql`부터 시작한다. HTTP와 저장 검증은 `scripts/verify.sh`가 불러오는 `scripts/requests.sh`에 추가한다.
+첫 업무는 루트 네 모듈의 동일한 업무 패키지에 작성한다. 첫 Flyway 마이그레이션은 `spring-harness-storage-db/src/main/resources/db/migration/V1__<설명>.sql`부터 시작한다. HTTP와 저장 검증은 `verifyApp`이 불러오는 `build-logic/src/main/java/harness/ops/Requests.java`에 추가한다.
 
 직접 실행할 때는 로컬 DB의 `DB_URL`, `DB_USER`, `DB_PASSWORD`를 설정하고 `./gradlew :spring-harness-api:bootRun`을 실행한다.
 MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지원 버전을 별도로 검토한다.
 
 ## Codex와 Claude Code
 
-공통 명령은 `python3 scripts/check.py`다. 카탈로그와 Gradle fastCheck를 실행하고 진단을 `build/reports/harness/check.json`에 저장한다. 동일한 메시지와 수정 방법에 해당하는 다른 사례 ID는 related에 표시한다. 원본 Gradle 오류도 유지한다.
+공통 명령은 `./gradlew agentCheck`다. 카탈로그와 Gradle fastCheck를 실행하고 진단을 `build/reports/harness/check.json`에 저장한다. 동일한 메시지와 수정 방법에 해당하는 다른 사례 ID는 related에 표시한다. 원본 Gradle 오류도 유지한다.
 
 - [Codex](https://learn.chatgpt.com/docs/hooks)는 신뢰한 프로젝트의 `.codex/hooks.json`에서 Stop을 읽는다. 세션에서 훅을 검토하고 필요한 경우 승인한다.
 - [Claude Code](https://code.claude.com/docs/en/hooks)는 `.claude/settings.json`에서 같은 검사기로 연결된다.
 - 두 훅 모두 Git에 잡히는 변경을 확인한다. Markdown만 바뀌면 `docsCheck`, 그 밖에는 문서 검사를 포함한 `fastCheck`를 실행한다. 이미 커밋한 변경만 있으면 수동 명령이나 PR 검사를 사용한다.
 - 실패하면 종료 코드 2로 수정을 요청한다. 이미 연장된 턴에서는 반복을 막기 위해 통과한다. 이 경우에도 PR 검사는 모두 필수다.
-- `python3 scripts/test_harness.py -v`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
+- `./gradlew harnessTest`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
 
 ## 문서 검증
 
@@ -128,12 +128,12 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ## 규칙 관리와 진단
 
-[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](scripts/fixtures/ValidBoundary.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
+[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/ValidBoundary.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
 
-`python3 scripts/catalog.py HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
+`./gradlew catalogCheck -PbaseCommit=HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
 
 HTTP 응답의 X-Request-ID를 ECS JSON 로그의 requestId와 대조한다. 통합 테스트는 등록과 조회의 Hibernate prepared statement 수를 각각 1개로 검증한다. 통계는 테스트 전용이며 같은 SessionFactory의 동시 요청을 합산하므로 격리된 환경에서 실행한다.
-`./scripts/verify.sh`가 실패하면 `build/reports/harness/verify-failure.json`과 표준 오류에서 실패 단계, HTTP 상태, 응답 크기, DB 집계 값와 최근 로그 요약을 확인한다. 본문과 DB 비밀번호는 보고서에 저장하지 않는다.
+`./gradlew verifyApp`이 실패하면 `build/reports/harness/verify-failure.json`과 표준 오류에서 실패 단계, HTTP 상태, 응답 크기, DB 집계 값과 최근 로그 요약을 확인한다. 본문과 DB 비밀번호는 보고서에 저장하지 않는다.
 
 ## build-logic 적용 흐름
 
@@ -165,7 +165,7 @@ flowchart TB
 
 ## 회귀 검사
 
-[GitHub Actions](.github/workflows/check.yml)는 여섯 작업을 병렬로 실행한다. 별도 러너에서 예제의 check와 verify를 실행한다. Gradle check, API 검증, 빌드 회귀 검사는 각각 한 러너를 사용한다. DB 회귀 검사와 에이전트 훅 검사는 한 러너를 공유한다. 나머지 러너에서는 rules와 architecture를 순서대로 실행해 Gradle 데몬을 재사용한다. rules가 실패해도 architecture를 실행한다.
+[GitHub Actions](.github/workflows/check.yml)는 기본 서비스와 예제의 빌드 및 실행 검증, 회귀 검사 네 그룹, 두 에이전트의 훅 검사와 템플릿 검사를 병렬로 실행한다. 어느 작업이든 실패하면 최종 `check`가 실패한다.
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|
@@ -174,18 +174,18 @@ flowchart TB
 | `build` | 9 | 잘못된 모듈 의존성, Stop 훅 차단 실패 |
 | `db` | 5 | 시간 정밀도 오류, 실수형 원화 금액, 잘못된 DDL 설정 |
 
-각 작업은 [사례 명단](scripts/expected.json)과 실행 결과를 대조한다.
-개별 재현은 `python3 scripts/regression.py --lane db`처럼 실행한다. PR에서는 네 그룹을 모두 실행한다.
+각 작업은 [사례 명단](config/regression/expected.json)과 실행 결과를 대조한다.
+개별 재현은 `./gradlew regressionTest -Plane=db`처럼 실행한다. PR에서는 네 그룹을 모두 실행한다.
 각 그룹은 독립된 임시 디렉터리를 사용한다. 회귀 검사 JVM은 CPU 수를 3으로 지정한다. 회귀 검사와 CI의 단기 실행 작업은 JIT 컴파일을 1단계로 제한한다.
 Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사와 테스트 결과는 빌드 캐시에서 가져오지 않는다.
-로컬에서는 `python3 scripts/regression.py`로 회귀 검사만 독립 실행할 수 있다.
+로컬에서는 `./gradlew regressionTest`로 회귀 검사만 독립 실행할 수 있다.
 동시 실행 시 Gradle 캐시 잠금 경합을 줄이기 위해 build는 기본 Gradle 홈을 사용하고 나머지 세 그룹은 `.gradle/regression/<그룹>`에 캐시와 데몬을 따로 둔다.
 기존 Gradle 배포판, JDK, 사용자 설정은 심볼릭 링크로 공유한다. 단일 그룹 실행과 CI는 기본 Gradle 홈을 사용한다.
 최초 실행에는 의존성 다운로드와 빌드 준비가 필요하다. 로컬 측정에서 추가 캐시 크기는 약 2.6GB였다.
 Git과 Docker가 필요하다. 회귀 검사는 임시 복사본에만 위반 코드를 쓰고 원복한다.
 
-- `scripts/original_cases.py`에 초기 80건을 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
-- `scripts/regression.py`에 리뷰에서 발견한 13건과 실행 순서를 둔다.
+- `config/regression/`에 초기 80건과 리뷰에서 추가한 13건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
+- Java 러너는 각 그룹의 ID를 카탈로그와 대조한다.
 - 새 사례에는 고유한 식별자와 기대 진단을 지정하고 해당 묶음의 기대 개수도 갱신한다.
 - 예상과 다른 오류, 차단 누락, 중복 사례, 개수 불일치는 모두 작업 실패로 처리한다.
 

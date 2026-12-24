@@ -5,4 +5,3 @@ build/
 .env
 .DS_Store
 .kotlin/
-__pycache__/

@@ -1,0 +1,99 @@
+package harness.ops;
+
+import java.nio.file.*;
+import java.util.*;
+import static harness.ops.Workspace.*;
+
+public final class HarnessTest {
+    public static void run(Workspace w, String filter) throws Exception {
+        require(Set.of("","contracts","codex","claude").contains(filter), "Unknown suite " + filter);
+        if (filter.isEmpty() || filter.equals("contracts")) {
+            catalog(w);
+            w.temporary(false, HookTest::changes);
+            if (w.read("README.md").contains("<!-- template:start -->")) w.temporary(false,HarnessTest::template);
+            System.out.println("Catalog, diagnostics, domain reminders and template verified");
+        }
+        for (var agent : List.of("codex","claude")) if (filter.isEmpty() || filter.equals(agent)) {
+            w.temporary(true, copy -> new HookTest(copy,agent).verify());
+            System.out.println(agent + " Stop verified");
+        }
+    }
+
+    static String commit(Workspace w) throws Exception {
+        w.exec("git","init","-q");
+        w.exec("git","add",".");
+        w.exec("git","-c","user.name=fixture","-c","user.email=test@example.invalid","commit","-qm","fixture");
+        return w.exec("git","rev-parse","HEAD").strip();
+    }
+
+    private static void rejects(RunnableCheck check) throws Exception {
+        try { check.run(); }
+        catch (IllegalStateException expected) { return; }
+        throw new AssertionError("Unexpected success");
+    }
+
+    interface RunnableCheck { void run() throws Exception; }
+
+    private static void catalog(Workspace w) throws Exception {
+        var catalog = new Catalog(w,"");
+        for (var rule : catalog.rules.values()) {
+            var copy = new HashMap<>(catalog.rules);
+            copy.remove(rule.id());
+            rejects(() -> Catalog.validate(w,copy));
+            copy.put(rule.id(),new Catalog.Rule(rule.id(),rule.label(),rule.check(),"other",rule.valid(),rule.fix()));
+            rejects(() -> Catalog.compare(catalog.rules,copy));
+            if ("Stop".equals(rule.check())) continue;
+            var diagnostic = "ref".equals(rule.label()) ? "injected Clock" : rule.diagnostic();
+            require(Agent.diagnose(diagnostic,catalog,"fastCheck").stream()
+                    .anyMatch(i -> i.id().equals(rule.id()) || i.related().contains(rule.id())), rule.id());
+        }
+        var file = Files.createTempFile("events-", ".log");
+        try {
+            Files.writeString(file,"{\"message\":\"private\",\"requestId\":\"one\",\"password\":\"private\"}");
+            require(Smoke.events(file).equals(List.of(Map.of("requestId","one"))),"Redact private fields");
+        } finally { Files.delete(file); }
+    }
+
+    private static void template(Workspace w) throws Exception {
+        commit(w);
+        var files = w.exec("git","ls-files","-z").split("\0");
+        String own = PROJECT+"-storage-db/src/main/resources/db/migration/V1__first.sql";
+        w.write(own,"SELECT 1;");
+        w.temporary(true, example -> {
+            require(Files.notExists(example.path(own)), "Isolate service migrations");
+            require(Files.exists(example.path(own.replace("first","create_partner"))), "Missing example migration");
+            require(Files.exists(example.path(API+"/src/main/java/"+BASE+"/partner/presentation/PartnerController.java")), "Missing example API");
+        });
+        Files.delete(w.path(own));
+        w.exec("git","remote","add","origin","https://github.com/raw-anvil/"+PROJECT+".git");
+        rejects(() -> Initialize.run(w,"crm","io.example"));
+        w.exec("git","remote","set-url","origin","git@github.com:example/crm.git");
+        rejects(() -> Initialize.run(w,"../oops","io.example"));
+        rejects(() -> Initialize.run(w,"crm","com.class.crm"));
+        require(w.exec("git","status","--porcelain").isEmpty(),"Initialization changed files");
+        w.write("scratch","keep");
+        rejects(() -> Initialize.run(w,"crm","io.example"));
+        require("keep".equals(w.read("scratch")),"Lost scratch");
+        Files.delete(w.path("scratch"));
+        w.exec("./gradlew","initProject","-PprojectName=crm","-PbasePackage=io.example.customer.app");
+        for (String path : files) {
+            if (!path.startsWith(PROJECT+"-") && !path.startsWith("example/"+PROJECT+"-")) continue;
+            String dest = path.replace(PROJECT+"-","crm-").replace(BASE,"io/example/customer/app");
+            require(Files.notExists(w.path(path)) && Files.isRegularFile(w.path(dest)),dest);
+            if (dest.contains("/resources/")) require(w.read(dest).equals(w.exec("git","show","HEAD:"+path)),dest);
+            require(!dest.startsWith("crm-") || !(dest.contains("Partner") || dest.endsWith(".sql")),dest);
+        }
+        require(w.read(".github/CODEOWNERS").contains("@example"),"Check generated ownership");
+        w.exec("git","add","-A");
+        for (var name : w.exec("git","ls-files","-z").split("\0")) {
+            if (name.endsWith(".jar")) continue;
+            var text = w.read(name);
+            for (var token : List.of(PROJECT, PACKAGE, BASE, "@"+"raw-anvil"))
+                require(!text.contains(token), "Stale template token " + token + " in " + name);
+        }
+        String migration = "crm-storage-db/src/main/resources/db/migration/V1__first.sql";
+        w.write(migration,"SELECT 1;");
+        System.out.println(w.exec("./gradlew","exampleFastCheck","--console=plain"));
+        require(Files.isRegularFile(w.path(migration)),migration);
+    }
+}

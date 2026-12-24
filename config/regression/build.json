@@ -1,0 +1,114 @@
+[
+  {
+    "task": ":spring-harness-application:typedCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/Lookup.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass Lookup {\nvoid f() { var value = java.util.Optional.of(1); }\n}\n"
+      }
+    ],
+    "checks": {
+      "BUILD-007": ""
+    }
+  },
+  {
+    "task": ":spring-harness-application:typedCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/Lookup.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass Lookup {\nlong f(java.util.stream.Stream<String> s) { return s.distinct().sorted().limit(3).skip(1).count(); }\n}\n"
+      }
+    ],
+    "checks": {
+      "BUILD-009": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/build.gradle.kts",
+        "append": "\ndependencies { runtimeOnly(project(\":spring-harness-storage-db\")) }\n"
+      }
+    ],
+    "checks": {
+      "BUILD-008": ""
+    }
+  },
+  {
+    "task": "hook",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
+        "before": "    }\n}\n",
+        "after": "    }\n\n// FIXME\n}\n"
+      }
+    ],
+    "checks": {
+      "BUILD-002": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-api/build.gradle.kts",
+        "before": "runtimeOnly",
+        "after": "implementation"
+      }
+    ],
+    "checks": {
+      "BUILD-005": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/build.gradle.kts",
+        "before": "    implementation(project(\":spring-harness-domain\"))\n",
+        "after": "    implementation(project(\":spring-harness-storage-db\"))\n"
+      }
+    ],
+    "checks": {
+      "BUILD-004": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-domain/build.gradle.kts",
+        "append": "\ndependencies { implementation(\"org.springframework:spring-core:7.0.11\") }"
+      }
+    ],
+    "checks": {
+      "BUILD-001": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-api/build.gradle.kts",
+        "before": "    runtimeOnly(project(\":spring-harness-storage-db\"))\n",
+        "after": "    \n"
+      }
+    ],
+    "checks": {
+      "BUILD-006": ""
+    }
+  },
+  {
+    "task": "modulesCheck",
+    "changes": [
+      {
+        "path": "settings.gradle.kts",
+        "append": "\ninclude(\"extra\")\n"
+      }
+    ],
+    "checks": {
+      "BUILD-003": ""
+    }
+  }
+]
