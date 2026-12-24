@@ -1,5 +1,22 @@
 # spring-harness
 
+<!-- template:start -->
+## 새 프로젝트 시작
+
+1. [Use this template](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil)에서 새 저장소를 만들고 기본 브랜치를 복제한다.
+2. 새 저장소 루트에서 프로젝트명과 Java 기본 패키지를 지정한다. Python 3.9 이상과 Git이 필요하다.
+
+   ```bash
+   python3 scripts/init.py order-service com.example.orders
+   ```
+
+3. JDK 25와 Docker를 준비하고 `./gradlew check`, `./scripts/verify.sh`, `python3 scripts/regression.py`로 확인한다. 변경을 검토한 뒤 새 저장소에 커밋한다.
+
+프로젝트명은 영문 소문자로 시작하고 소문자, 숫자와 단어 사이 하이픈을 쓴다. 패키지는 소문자와 숫자로 된 세그먼트를 점으로 잇는다. 기본 예제의 120자 줄 제한에 맞춰 패키지는 61자까지 허용한다.
+
+초기화는 변경 사항이 없는 복사본에서 한 번 실행한다. 네 모듈, 패키지, 테스트, 빌드 규칙과 실행 JAR을 바꾸고 이 안내와 초기화 스크립트를 제거한다. 자동 커밋이나 push는 하지 않는다. GitHub origin에서 CODEOWNERS 소유자를 가져온다. 소유자를 확인할 수 없으면 파일을 제거한다. 조직 저장소라면 쓰기 권한이 있는 팀이나 사용자로 변경한다. 브랜치 보호와 훅 승인은 새 저장소에서 따로 설정한다.
+<!-- template:end -->
+
 Java 25와 Spring Boot 4.1로 시작하는 서비스 템플릿이다. [작업 지침](AGENTS.md)과 [예제 범위](docs/domain/partner.md)를 먼저 읽는다.
 
 JDK 25와 Docker를 준비한다. 로컬 검증에는 Bash, curl, Python 3, OpenSSL도 필요하다.

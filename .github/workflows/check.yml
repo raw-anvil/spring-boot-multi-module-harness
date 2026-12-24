@@ -53,7 +53,7 @@ jobs:
         if: ${{ !cancelled() && matrix.agents && steps.java.outcome == 'success' }}
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
-        run: python3 scripts/test_harness.py -v
+        run: python3 -m unittest discover -s scripts -v
 
   check:
     if: always()

@@ -58,8 +58,9 @@ class PartnerApiIntegrationTest {
         try (var other = launch("default")) {
             var mappings = other.getBean(org.springframework.web.servlet.mvc.method.annotation
                     .RequestMappingHandlerMapping.class);
+            var base = Application.class.getPackageName() + ".";
             assertTrue(mappings.getHandlerMethods().values().stream()
-                    .noneMatch(handler -> handler.getBeanType().getName().startsWith("com.rawanvil.harness.")),
+                    .noneMatch(handler -> handler.getBeanType().getName().startsWith(base)),
                     "Do not expose local routes outside local");
             assertEquals(404, post(address(other), "{\"name\":\"blocked\"}").statusCode());
         }
