@@ -17,14 +17,15 @@ tasks.check { dependsOn(fastCheck, subprojects.map { "${it.path}:check" }) }
 val modulesCheck = tasks.register("modulesCheck") {
     doLast {
         val prefix = "spring-harness-"
+        val extensions = harness.ExtensionLayout.PACKAGES.keys.sorted()
         val allowed = mapOf(
             "api" to setOf("application"),
             "application" to setOf("domain"),
             "domain" to emptySet(),
             "storage-db" to setOf("domain", "application")
-        )
+        ) + extensions.associateWith { setOf("application") }
         check(subprojects.map { it.name }.toSet() == allowed.keys.map { prefix + it }.toSet()) {
-            "Keep only the four harness modules."
+            "Keep only the declared harness modules: ${allowed.keys}"
         }
         subprojects.forEach { module ->
             val role = module.name.removePrefix(prefix)
@@ -40,13 +41,16 @@ val modulesCheck = tasks.register("modulesCheck") {
             }
             val runtime = module.configurations["runtimeOnly"].dependencies
                 .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>().map { it.path }
-            val expected = if (role == "api") listOf(":spring-harness-storage-db") else emptyList()
-            check(runtime == expected) { "Runtime boundary: $role must declare only $expected" }
+            val expected = if (role == "api") {
+                listOf(":spring-harness-storage-db") + extensions.map { ":$prefix$it" }
+            } else emptyList()
+            check(runtime.sorted() == expected.sorted()) { "Runtime boundary: $role must declare only $expected" }
             val effective = module.configurations["runtimeClasspath"].incoming.resolutionResult.allComponents
                 .mapNotNull { (it.id as? org.gradle.api.artifacts.component.ProjectComponentIdentifier)?.projectPath }
                 .filter { it != module.path }.toSet()
             val graph = when (role) {
-                "api" -> setOf("application", "domain", "storage-db")
+                "api" -> setOf("application", "domain", "storage-db") + extensions
+                in extensions -> setOf("application", "domain")
                 else -> allowed.getValue(role)
             }
             check(effective == graph.map { ":$prefix$it" }.toSet()) {

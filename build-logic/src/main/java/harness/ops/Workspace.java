@@ -100,7 +100,7 @@ public record Workspace(Path root) {
         }
     }
 
-    private static void copy(Path from, Path to, boolean isolate) throws IOException {
+    static void copy(Path from, Path to, boolean isolate) throws IOException {
         var excluded = Set.of(".git", ".gradle", ".kotlin", "build", ".idea", ".env");
         Files.walkFileTree(from, new SimpleFileVisitor<>() {
             @Override public FileVisitResult preVisitDirectory(Path dir, BasicFileAttributes attrs) throws IOException {
@@ -123,6 +123,7 @@ public record Workspace(Path root) {
 
     public void example(String task) throws Exception {
         temporary(true, project -> {
+            Extensions.install(project);
             if (task.equals("run")) {
                 var process = new ProcessBuilder("./gradlew", ":" + API + ":bootRun", "--args=--spring.profiles.active=local")
                         .directory(project.root.toFile()).inheritIO().start();
@@ -132,6 +133,7 @@ public record Workspace(Path root) {
                 var args = new ArrayList<>(List.of("./gradlew", "--max-workers=2", "--console=plain", "--continue"));
                 args.addAll(List.of(task.split(" ")));
                 System.out.println(project.exec(args.toArray(String[]::new)));
+                if (args.contains("check") || args.contains("fastCheck")) Extensions.verify(project);
             }
         });
     }
