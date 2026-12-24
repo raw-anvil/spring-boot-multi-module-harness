@@ -11,7 +11,8 @@ jobs:
           - name: Build and integration tests
             command: ./gradlew check --max-workers=2
             mysql: true
-          - name: Regression db (5)
+          - name: Regression db (5) and agent hooks
+            agents: true
             command: python3 scripts/regression.py --lane db
             mysql: true
           - name: Regression rules (54) and architecture (25)
@@ -49,7 +50,7 @@ jobs:
         if: ${{ !cancelled() && matrix.architecture && steps.java.outcome == 'success' }}
         run: python3 scripts/regression.py --lane architecture
       - name: Check Codex and Claude Stop hooks, diagnostics and positive controls
-        if: ${{ !cancelled() && matrix.architecture && steps.java.outcome == 'success' }}
+        if: ${{ !cancelled() && matrix.agents && steps.java.outcome == 'success' }}
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
         run: python3 scripts/test_harness.py -v
