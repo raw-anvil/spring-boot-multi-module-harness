@@ -1,0 +1,11 @@
+*.gradle.kts @raw-anvil
+/gradle.properties @raw-anvil
+/gradle/ @raw-anvil
+/gradlew* @raw-anvil
+/build-logic/ @raw-anvil
+/config/ @raw-anvil
+**/architecture/ @raw-anvil
+**/src/integrationTest/ @raw-anvil
+/scripts/ @raw-anvil
+/.claude/ @raw-anvil
+/.github/ @raw-anvil

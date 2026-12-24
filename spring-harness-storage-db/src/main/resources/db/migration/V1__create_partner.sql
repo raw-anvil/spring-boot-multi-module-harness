@@ -1,0 +1,6 @@
+CREATE TABLE partner (
+    id BINARY(16) PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

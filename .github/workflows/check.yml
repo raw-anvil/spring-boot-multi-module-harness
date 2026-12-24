@@ -1,0 +1,42 @@
+name: check
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  validate:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Build and integration tests
+            command: ./gradlew check
+          - name: Regression db (5)
+            command: python3 scripts/regression.py --lane db
+          - name: Regression architecture (25)
+            command: python3 scripts/regression.py --lane architecture
+          - name: Regression rules (54)
+            command: python3 scripts/regression.py --lane rules
+          - name: Regression build (9)
+            command: python3 scripts/regression.py --lane build
+          - name: API and database
+            command: ./scripts/verify.sh
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - run: ${{ matrix.command }}
+
+  check:
+    if: always()
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.validate.result }}" = success
