@@ -1,4 +1,4 @@
-# spring-harness
+# spring-harness · Multi-module Spring Boot
 
 **Java 25 · Spring Boot 4.1 · Gradle 9 · MySQL 8.0**
 
@@ -8,7 +8,7 @@ Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 
 [검사 흐름](#검사-흐름) · [MySQL 작업 큐](#mysql-작업-큐와-transactional-outbox) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
 <!-- template:start -->
-[**이 템플릿으로 저장소 만들기 →**](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil) · [초기화 방법](#새-프로젝트-시작) · [벤치마크](#벤치마크)
+[**이 템플릿으로 저장소 만들기 →**](https://github.com/new?template_name=spring-boot-multi-module-harness&template_owner=raw-anvil) · [초기화 방법](#새-프로젝트-시작) · [벤치마크](#벤치마크)
 <!-- template:end -->
 
 ## 검사 흐름
@@ -151,7 +151,7 @@ flowchart TB
 <!-- template:start -->
 ## 새 프로젝트 시작
 
-1. [Use this template](https://github.com/new?template_name=spring-harness&template_owner=raw-anvil)에서 새 저장소를 만들고 기본 브랜치를 복제한다.
+1. [Use this template](https://github.com/new?template_name=spring-boot-multi-module-harness&template_owner=raw-anvil)에서 새 저장소를 만들고 기본 브랜치를 복제한다.
 2. 새 저장소 루트에서 프로젝트명과 Java 기본 패키지를 지정한다. JDK 25와 Git이 필요하다.
 
    ```bash
@@ -166,7 +166,7 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #19](https://github.com/raw-anvil/spring-harness/pull/19)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.30초**, **전체 CI는 1분 52초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/fdf74213ebb0f09f2887948688b218ff8169264b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
+[PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/pull/19)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.30초**, **전체 CI는 1분 52초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-boot-multi-module-harness/blob/fdf74213ebb0f09f2887948688b218ff8169264b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
 
 ### 로컬 회귀 검사
 
@@ -183,7 +183,7 @@ Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 �
 
 | 실행 | Gradle 캐시 적중 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
 |---|---:|---:|---:|---:|
-| [PR #19](https://github.com/raw-anvil/spring-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | **1분 52초** |
+| [PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | **1분 52초** |
 
 전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 대기를 포함한다. 아래 11개 작업은 병렬로 실행하며, 확장 경계 6건은 회귀 143건과 별도로 검증한다.
 
