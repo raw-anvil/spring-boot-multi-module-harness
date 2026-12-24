@@ -60,6 +60,8 @@ flowchart TB
 
 `./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 9개 작업 결과를 모아 병합 가능 여부를 판단한다.
 
+기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 8개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 임시 프로젝트를 준비하려고 루트 빌드를 한 번 더 실행하는 비용을 줄인다. 예제 프로젝트에서는 그대로 `check verifyApp`을 실행한다.
+
 ### 어떤 실수를 어디서 잡나
 
 | 변경 | 검사 | 개발자가 받는 피드백 |

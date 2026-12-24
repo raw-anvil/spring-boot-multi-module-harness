@@ -22,6 +22,7 @@ dependencies {
 configurations[integration.implementationConfigurationName].extendsFrom(configurations.implementation.get())
 configurations[integration.runtimeOnlyConfigurationName].extendsFrom(configurations.runtimeOnly.get())
 val integrationTest = tasks.register<Test>("integrationTest") {
+    maxParallelForks = 2
     testClassesDirs = integration.output.classesDirs
     classpath = integration.runtimeClasspath
     shouldRunAfter("test")

@@ -13,23 +13,23 @@ jobs:
             save: true
             mysql: true
           - name: Example integration and API
-            command: exampleCi
+            suite: example
             mysql: true
           - name: Regression db (5)
-            command: regressionTest -Plane=db
+            suite: regressionTest db
             mysql: true
           - name: Regression rules (54)
-            command: regressionTest -Plane=rules
+            suite: regressionTest rules
           - name: Regression architecture (25)
-            command: regressionTest -Plane=architecture
+            suite: regressionTest architecture
           - name: Regression build (9)
-            command: regressionTest -Plane=build
+            suite: regressionTest build
           - name: Codex Stop
-            command: harnessTest -Psuite=codex
+            suite: harnessTest codex
           - name: Claude Stop
-            command: harnessTest -Psuite=claude
+            suite: harnessTest claude
           - name: Template and contracts
-            command: harnessTest -Psuite=contracts
+            suite: harnessTest contracts
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -47,7 +47,18 @@ jobs:
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
           BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
-        run: ./gradlew ${{ matrix.command }} -PbaseCommit="$BASE_COMMIT" --max-workers=2 --console=plain --continue
+        run: |
+          if [[ "${{ matrix.save }}" == true ]]; then
+            ./gradlew ${{ matrix.command }} -PbaseCommit="$BASE_COMMIT" --max-workers=2 --console=plain --continue
+            exit 0
+          fi
+          version=$(./gradlew --version | awk '$1 == "Gradle" {print $2}')
+          home="$HOME/.gradle"
+          shopt -s nullglob
+          installs=("$home/wrapper/dists/gradle-$version-bin"/*/"gradle-$version")
+          [[ ${#installs[@]} == 1 ]] || { echo "Expected one Gradle $version installation"; exit 1; }
+          java --enable-native-access=ALL-UNNAMED -cp "${installs[0]}/lib/*" \
+            build-logic/src/main/java/harness/ops/Verify.java ${{ matrix.suite }} "$home" "${installs[0]}"
       - name: Save complete dependency cache from the full build
         if: matrix.save && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
