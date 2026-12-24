@@ -29,6 +29,7 @@ class PartnerApiIntegrationTest {
 
     @BeforeAll
     static void start() {
+        DB.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
         DB.start();
         app = launch("local");
         statistics().setStatisticsEnabled(true);

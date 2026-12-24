@@ -1,0 +1,26 @@
+[
+  {
+    "task": "hook",
+    "changes": [
+      {
+        "path": "example/extensions/spring-harness-application/src/main/java/com/rawanvil/harness/ticket/application/command/TicketDraftCreateUseCase.java",
+        "before": "    public void execute()",
+        "after": "    @org.springframework.transaction.annotation.Transactional\n    public void execute()"
+      },
+      {
+        "path": "example/extensions/spring-harness-application/src/main/java/com/rawanvil/harness/ticket/application/command/TicketEnqueueCommand.java",
+        "before": "ids.size() > 100",
+        "after": "ids.size() == 101"
+      },
+      {
+        "path": "example/extensions/spring-harness-batch/src/main/java/com/rawanvil/harness/ticket/batch/TicketEnqueueBatch.java",
+        "append": "\nclass InvalidSyntax {\n"
+      }
+    ],
+    "checks": {
+      "EX-001": "",
+      "EX-002": "size=102",
+      "EX-003": "TicketEnqueueBatch.java:"
+    }
+  }
+]

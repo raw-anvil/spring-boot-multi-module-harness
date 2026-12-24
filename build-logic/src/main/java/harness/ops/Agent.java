@@ -14,6 +14,7 @@ public final class Agent {
     private final List<String> warnings = new ArrayList<>();
     private final StringBuffer output = new StringBuffer();
     private String task = "fastCheck";
+    private boolean includeExample;
 
     public Agent(Workspace w, boolean stop) throws Exception {
         workspace = w;
@@ -22,6 +23,10 @@ public final class Agent {
             var files = Boolean.TRUE.equals(input.get("stop_hook_active")) ? Set.<String>of() : changed(w,"");
             if (files.isEmpty()) task = "";
             else if (files.stream().allMatch(name -> name.toLowerCase(Locale.ROOT).endsWith(".md"))) task="docsCheck";
+            includeExample = files.stream().anyMatch(file -> file.startsWith("example/"));
+            if (includeExample && files.stream().allMatch(file -> file.startsWith("example/"))) {
+                task = "exampleFastCheck";
+            }
             warnings.addAll(reminders(w,files));
         }
         boolean head = !task.isEmpty() && Files.exists(w.path(".git")) &&
@@ -29,6 +34,7 @@ public final class Agent {
         catalog = task.isEmpty() ? null : new Catalog(w,head ? "HEAD" : "");
     }
 
+    public boolean includeExample() { return includeExample && !task.equals("exampleFastCheck"); }
     public String task() { return task; }
     public void capture(CharSequence text) { output.append(text); }
     private boolean checksCompleted;

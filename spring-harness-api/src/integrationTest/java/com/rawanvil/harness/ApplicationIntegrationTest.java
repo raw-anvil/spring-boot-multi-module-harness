@@ -13,6 +13,7 @@ class ApplicationIntegrationTest {
     @Test
     void startsWithMysql() throws SQLException {
         try (var db = new MySQLContainer("mysql:8.0.46")) {
+            db.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
             db.start();
             verifyApplication(db);
         }

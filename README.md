@@ -18,10 +18,11 @@ Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 
 ```mermaid
 flowchart TB
   hook["Codex · Claude Code<br/>Stop 훅"] --> agent["agentCheck -Pstop"]
-  agent -->|Markdown만 변경| docs["docsCheck"]
-  agent -->|그 외 변경| fast["fastCheck"]
+  agent -->|예제 변경| sampleCheck["exampleFastCheck"]
+  agent -->|루트 Markdown만 변경| docs["docsCheck"]
+  agent -->|루트 코드 변경| fast["fastCheck"]
   manual["직접 실행 · agentCheck"] --> fast
-  docs & fast --> result{"검사 결과"}
+  docs & fast & sampleCheck --> result{"검사 결과"}
   result -->|실패| fix["진단 확인 후 수정"]
   fix --> hook
   result -->|통과| ready["PR 준비"]
@@ -35,18 +36,18 @@ flowchart TB
 
 Stop 훅은 변경이 없거나 이미 한 번 중단한 턴이면 검사를 건너뛴다. 도메인 코드와 문서가 함께 바뀌지 않았을 때의 [문서 알림](#문서-검증)은 검사 결과와 별도로 한 번만 표시한다.
 
-### PR에서 병렬로 실행하는 9개 작업
+### PR에서 병렬로 실행하는 11개 작업
 
 ```mermaid
 flowchart TB
   pr["PR · 각 러너에서 Gradle 캐시 복원"] --> app["루트 Gradle · 1개<br/>check · prCheck · verifyApp"]
   pr --> java["JDK 25 · 각 작업에서 Verify.java 직접 실행"]
-  java --> sample["Partner · 연동 예제 1개<br/>example"]
-  java --> regression["회귀 검사 · 4개<br/>regressionTest"]
+  java --> sample["Partner · 연동 예제 2개<br/>example · exampleVerify"]
+  java --> regression["회귀 검사 · 5개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]
   sample --> b["임시 프로젝트<br/>check · verifyApp"]
-  regression --> c["rules 54 · architecture 25<br/>build 9 · db 5"]
+  regression --> c["rules 71 · architecture 42<br/>build 9 · db 5 · example 3"]
   tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
   a & b & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
@@ -59,9 +60,9 @@ flowchart TB
   class fail bad
 ```
 
-`./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 9개 작업 결과를 모아 병합 가능 여부를 판단한다.
+`./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 11개 작업 결과를 모아 병합 가능 여부를 판단한다.
 
-기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 8개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제는 임시 프로젝트에서 `check verifyApp`을 실행한다.
+기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다. 검증용 MySQL은 컨테이너의 임시 메모리 파일 시스템에 데이터를 둔다. CI에서 프로젝트 이름을 바꾼 뒤에는 새 복사본의 Verify.java로 예제 fastCheck를 실행한다.
 
 빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 최대 두 JVM에서 병렬로 실행한다.
 
@@ -79,7 +80,7 @@ flowchart TB
 
 ## main 공유 캐시
 
-새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **9개 작업과 회귀 93건을 모두 실행**한다.
+새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **11개 작업과 회귀 130건을 모두 실행**한다.
 
 ```mermaid
 flowchart TB
@@ -90,7 +91,7 @@ flowchart TB
   keep --> shared
   shared -->|복원| first["새 PR · 첫 실행"]
   shared -->|복원| next["다른 PR · 첫 실행"]
-  first & next --> jobs["PR마다 9개 작업 실행<br/>회귀 93건 포함"]
+  first & next --> jobs["PR마다 11개 작업 실행<br/>회귀 130건 포함"]
   classDef source fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef cache fill:#D1FAE5,stroke:#059669,color:#064E3B
   classDef work fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -121,6 +122,8 @@ flowchart TB
 
 ## 벤치마크
 
+아래 기록은 회귀 93건을 실행하던 시점의 측정값이다. 현재는 [회귀 130건](#회귀-검사)과 확장 예제를 실행한다. 회귀 건수는 검사기가 지정된 위반을 감지하는지 보여준다. AI의 기능 구현 성공률을 비교하려면 같은 시작 커밋과 요청, 모델, 시간 제한을 고정하고 첫 검사 통과 여부, 수정 횟수, 독립적인 동작 테스트 결과를 함께 기록한다.
+
 [PR #10](https://github.com/raw-anvil/spring-harness/pull/10)에서 **세 번 모두 2분 안에 통과했다.** 평균은 1분 52초로, 직전 PR의 2분 24초보다 32초(약 22%) 짧았다.
 
 | GitHub Actions 실행 | 9개 작업의 캐시 상태 | 회귀 검사 | 전체 시간 |
@@ -131,7 +134,7 @@ flowchart TB
 | [PR #10 · 2차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/2) | 정확히 일치 | 93/93 | **1분 47초** |
 | [PR #10 · 3차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/3) | 정확히 일치 | 93/93 | **1분 53초** |
 
-전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [규칙 목록](config/rules.tsv)과 중복이나 누락 없이 일치했다.
+전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/3d167ff4069837c07ebe2847a869a28f74847cb0/config/rules.tsv)과 중복이나 누락 없이 일치했다.
 
 ### 병렬 작업별 소요 시간
 
@@ -144,7 +147,7 @@ flowchart TB
 | Claude Code Stop 훅 | 91초 | 90초 | 91초 |
 | 템플릿과 검사 규칙 | 74초 | 76초 | 71초 |
 
-9개 작업이 병렬로 실행되므로 **마지막 작업이 끝나야 최종 검사가 시작된다.** PR #9에서는 캐시가 모두 적중했지만 예제 검증에 113초가 걸렸고, 이후 최종 검사에 러너가 배정되기까지 18초를 더 기다렸다. 캐시가 적중해도 테스트와 앱 기동은 매번 실행하므로 실제 시간은 달라질 수 있다.
+당시 9개 작업이 병렬로 실행되므로 **마지막 작업이 끝나야 최종 검사가 시작된다.** PR #9에서는 캐시가 모두 적중했지만 예제 검증에 113초가 걸렸고, 이후 최종 검사에 러너가 배정되기까지 18초를 더 기다렸다. 캐시가 적중해도 테스트와 앱 기동은 매번 실행하므로 실제 시간은 달라질 수 있다.
 
 **로컬 회귀 93건은 중앙값 12.40초**로 15초 목표를 충족했다. [PR #5](https://github.com/raw-anvil/spring-harness/pull/5)의 `2dec5cc`에서 Apple M4 Pro로 `./gradlew regressionTest`를 실행했다. 준비 실행(14.62초) 후 세 번의 측정값은 11.83초, 12.40초, 12.93초였다. 앱 실행 검증과 두 에이전트의 전체 훅 테스트는 별도 명령이다.
 
@@ -159,7 +162,7 @@ JDK 25, Docker, Git, Bash를 준비한다.
 | Docker 없이 정적 검사와 단위 테스트 실행 | `./gradlew fastCheck` |
 | 실제 MySQL에서 앱 기동과 스키마 검사까지 실행 | `./gradlew check` |
 | 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./gradlew verifyApp` |
-| 회귀 사례 93건 재현과 진단 대조 | `./gradlew regressionTest` |
+| 회귀 사례 130건 재현과 진단 대조 | `./gradlew regressionTest` |
 | Codex·Claude Code 훅과 템플릿 검증 | `./gradlew harnessTest` |
 | 예제의 전체 검사와 실행 검증 | `./gradlew exampleCi` |
 | 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
@@ -175,7 +178,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 - [Codex](https://learn.chatgpt.com/docs/hooks)는 신뢰한 프로젝트의 `.codex/hooks.json`에서 Stop을 읽는다. 세션에서 훅을 검토하고 필요한 경우 승인한다.
 - [Claude Code](https://code.claude.com/docs/en/hooks)는 `.claude/settings.json`에서 같은 검사기로 연결된다.
-- 두 훅 모두 Git에 잡히는 변경을 확인한다. Markdown만 바뀌면 `docsCheck`, 그 밖에는 문서 검사를 포함한 `fastCheck`를 실행한다. 이미 커밋한 변경만 있으면 수동 명령이나 PR 검사를 사용한다.
+- 두 훅 모두 Git에 잡히는 변경을 확인한다. `example/` 변경에는 `exampleFastCheck`를 실행한다. 루트도 함께 변경하면 루트 검사도 실행한다. 루트 Markdown만 바뀌면 `docsCheck`, 그 밖에는 문서 검사를 포함한 `fastCheck`를 실행한다. 이미 커밋한 변경만 있으면 수동 명령이나 PR 검사를 사용한다.
 - 실패하면 종료 코드 2로 수정을 요청한다. 이미 연장된 턴에서는 반복을 막기 위해 통과한다. 이 경우에도 PR 검사는 모두 필수다.
 - `./gradlew harnessTest`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
 
@@ -191,7 +194,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 | 상황 | 처리 |
 |---|---|
-| `// 파트너를 등록한다` | 주석을 지우고 `RegisterPartnerUseCase`처럼 의도가 드러나는 이름을 쓴다. |
+| `// 파트너를 등록한다` | 주석을 지우고 `PartnerRegisterUseCase`처럼 의도가 드러나는 이름을 쓴다. |
 | `// WHY: 이름을 저장한다` | 형식 검사는 통과하지만 동작을 반복하므로 리뷰에서 제거한다. |
 | `// WHY: 결제사가 원 단위 정수만 허용한다.` | 실제 외부 계약이라면 이유를 남기고 정수 조건도 타입이나 테스트로 검증한다. |
 
@@ -201,7 +204,7 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ## 규칙 관리와 진단
 
-[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/ValidBoundary.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
+[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/PartnerBoundaryEntity.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
 
 `./gradlew catalogCheck -PbaseCommit=HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
 
@@ -240,26 +243,27 @@ flowchart TB
 
 ## 회귀 검사
 
-`./gradlew regressionTest`는 Partner 예제의 임시 복사본 네 개에서 위반을 재현한다. [Gradle Tooling API](build-logic/src/main/java/harness/ops/FixtureBuild.java)로 그룹 안에서 연결을 재사용해 검사마다 새 Gradle 클라이언트를 시작하는 비용을 줄인다. 각 사례는 지정한 진단이 나와야 통과한다.
+`./gradlew regressionTest`는 Partner 예제의 임시 복사본 다섯 개에서 위반을 재현한다. [Gradle Tooling API](build-logic/src/main/java/harness/ops/FixtureBuild.java)로 그룹 안에서 연결을 재사용해 검사마다 새 Gradle 클라이언트를 시작하는 비용을 줄인다. 각 사례는 지정한 진단이 나와야 통과한다.
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|
-| `rules` | 54 | 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
-| `architecture` | 25 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
+| `rules` | 71 | 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
+| `architecture` | 42 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
 | `build` | 9 | 잘못된 모듈 의존성, Stop 훅 차단 실패 |
+| `example` | 3 | 초안 트랜잭션, 101건만 거절하는 조건, 예제 문법 오류를 놓치는 Stop 훅 |
 | `db` | 5 | 시간 정밀도 오류, 실수형 원화 금액, 잘못된 DDL 설정 |
 
 각 작업은 [사례 명단](config/regression/expected.json)과 실행 결과를 대조한다.
-개별 재현은 `./gradlew regressionTest -Plane=db`처럼 실행한다. PR에서는 네 그룹을 모두 실행한다.
-각 그룹은 독립된 임시 디렉터리를 사용한다. 회귀 검사 JVM은 CPU 수를 3으로 지정한다. 회귀 검사와 CI의 단기 실행 작업은 JIT 컴파일을 1단계로 제한한다.
-Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사와 테스트 결과는 빌드 캐시에서 가져오지 않는다.
+개별 재현은 `./gradlew regressionTest -Plane=db`처럼 실행한다. PR에서는 다섯 그룹을 모두 실행한다.
+각 그룹은 독립된 임시 디렉터리를 사용한다. 예제 그룹은 실제 Stop 훅의 종료 코드와 보고서, 세 가지 오류의 개별 진단을 대조한다. 회귀 검사 JVM은 CPU 수를 3으로 지정한다. 회귀 검사와 CI의 단기 실행 작업은 JIT 컴파일을 1단계로 제한한다.
+CI와 로컬 회귀 검사에서 Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사와 테스트 결과는 빌드 캐시에서 가져오지 않는다.
 
-동시 실행 시 Gradle 캐시 잠금 경합을 줄이기 위해 build는 기본 Gradle 홈을 사용하고 나머지 세 그룹은 `.gradle/regression/<그룹>`에 캐시와 데몬을 따로 둔다.
+동시 실행 시 Gradle 캐시 잠금 경합을 줄이기 위해 build는 기본 Gradle 홈을 사용하고 나머지 네 그룹은 `.gradle/regression/<그룹>`에 캐시와 데몬을 따로 둔다.
 기존 Gradle 배포판, JDK, 사용자 설정은 심볼릭 링크로 공유한다. 단일 그룹 실행과 CI는 기본 Gradle 홈을 사용한다.
 최초 실행에는 의존성 다운로드와 빌드 준비가 필요하다.
 Git과 Docker가 필요하다. 회귀 검사는 임시 복사본에만 위반 코드를 쓰고 원복한다.
 
-- `config/regression/`에 초기 80건과 리뷰에서 추가한 13건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
+- `config/regression/`에 초기 80건, 리뷰 13건, 이름과 시작점 규칙 34건, 예제 회귀 3건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
 - Java 러너는 각 그룹의 ID를 카탈로그와 대조한다.
 - 새 사례에는 고유한 식별자와 기대 진단을 지정하고 해당 묶음의 기대 개수도 갱신한다.
 - 예상과 다른 오류, 차단 누락, 중복 사례, 개수 불일치는 모두 작업 실패로 처리한다.

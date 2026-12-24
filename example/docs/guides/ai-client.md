@@ -1,6 +1,6 @@
 # AI 초안을 검토함으로 보내기
 
-CreateDraftUseCase는 ReplyGenerator.draft에 고객 주제만 전달한다. ModelReplyAdapter가 POST /draft로 받은 결과를 검사한다. 예제는 모델을 호출하지 않고 루프백 HTTP 서버가 정해진 문자열을 반환한다. 모델 품질이나 요금은 측정하지 않는다.
+TicketDraftCreateUseCase는 TicketDraftClient.draft에 고객 주제만 전달한다. TicketDraftHttpClient가 POST /draft로 받은 결과를 검사한다. 예제는 모델을 호출하지 않고 루프백 HTTP 서버가 정해진 문자열을 반환한다. 모델 품질이나 요금은 측정하지 않는다.
 
 | 조건 | 결과 |
 |---|---|

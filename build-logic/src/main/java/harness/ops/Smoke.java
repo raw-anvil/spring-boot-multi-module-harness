@@ -58,7 +58,7 @@ public final class Smoke {
     private void start() throws Exception {
         var password = UUID.randomUUID().toString();
         var env = Map.of("MYSQL_USER","harness","MYSQL_DATABASE","harness","MYSQL_PASSWORD",password);
-        var started = w.run(List.of("docker","run","-d","-p","127.0.0.1::3306","-e","MYSQL_USER",
+        var started = w.run(List.of("docker","run","-d","--tmpfs","/var/lib/mysql:rw","-p","127.0.0.1::3306","-e","MYSQL_USER",
                 "-e","MYSQL_PASSWORD","-e","MYSQL_DATABASE","-e","MYSQL_RANDOM_ROOT_PASSWORD=yes","mysql:8.0.46"),env,"");
         require(started.code()==0,started.output());
         container = started.output().strip().lines().reduce((a,b)->b).orElseThrow();

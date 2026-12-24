@@ -1,6 +1,6 @@
 # 내부 고객 시스템 호출
 
-상담 번호로 주제를 가져오는 계약은 CustomerLookup.topic이다. CustomerHttpAdapter가 GET /tickets/{id}로 호출한다. 응답은 예제용 일반 텍스트다. 루트에서 `./gradlew exampleFastCheck`를 실행하면 로컬 HTTP 서버가 T1에 refund를 반환한다.
+상담 번호로 주제를 가져오는 계약은 TicketCustomerClient.topic이다. TicketCustomerHttpClient가 GET /tickets/{id}로 호출한다. 응답은 예제용 일반 텍스트다. 루트에서 `./gradlew exampleFastCheck`를 실행하면 로컬 HTTP 서버가 T1에 refund를 반환한다.
 
 | 상황 | 예제의 동작 |
 |---|---|

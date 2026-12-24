@@ -99,6 +99,9 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         boolean choice = tree.getKind() == Tree.Kind.CONDITIONAL_EXPRESSION;
         if (block && ++depth > 1) fail(tree, "Flatten nested control flow with guard returns.");
         if (choice && ++ternary > 1) fail(tree, "Do not nest ternary operators.");
+        boolean decision = choice || tree.getKind() == Tree.Kind.IF || tree.getKind() == Tree.Kind.SWITCH_EXPRESSION;
+        if (main && name.endsWith("Batch") && (block || choice)) fail(tree, "Move branching out of Batch.");
+        if (main && name.endsWith("Worker") && decision) fail(tree, "Move branching out of Worker.");
         if (tree instanceof SwitchTree) fail(tree, "Use an exhaustive switch expression.");
         if (main && name.endsWith("Controller") && (block || choice)) fail(tree, "Move branching out of Controller.");
         if (tree instanceof CatchTree c && !isAdvice()

@@ -6,11 +6,15 @@ import static harness.ops.Workspace.*;
 
 public final class HarnessTest {
     public static void run(Workspace w, String filter) throws Exception {
+        run(w, filter, null);
+    }
+
+    static void run(Workspace w, String filter, Path installation) throws Exception {
         require(Set.of("","contracts","codex","claude").contains(filter), "Unknown suite " + filter);
         if (filter.isEmpty() || filter.equals("contracts")) {
             catalog(w);
             w.temporary(false, HookTest::changes);
-            if (w.read("README.md").contains("<!-- template:start -->")) w.temporary(false,HarnessTest::template);
+            if (w.read("README.md").contains("<!-- template:start -->")) w.temporary(false, copy -> template(copy, installation));
             System.out.println("Catalog, diagnostics, domain reminders and template verified");
         }
         for (var agent : List.of("codex","claude")) if (filter.isEmpty() || filter.equals(agent)) {
@@ -54,7 +58,7 @@ public final class HarnessTest {
         } finally { Files.delete(file); }
     }
 
-    private static void template(Workspace w) throws Exception {
+    private static void template(Workspace w, Path installation) throws Exception {
         commit(w);
         var files = w.exec("git","ls-files","-z").split("\0");
         String own = PROJECT+"-storage-db/src/main/resources/db/migration/V1__first.sql";
@@ -93,7 +97,13 @@ public final class HarnessTest {
         }
         String migration = "crm-storage-db/src/main/resources/db/migration/V1__first.sql";
         w.write(migration,"SELECT 1;");
-        System.out.println(w.exec("./gradlew","exampleFastCheck","--console=plain"));
+        if (installation == null) {
+            System.out.println(w.exec("./gradlew", "exampleFastCheck", "--console=plain"));
+        } else {
+            System.out.println(w.exec("java", "--enable-native-access=ALL-UNNAMED", "-cp",
+                    installation.resolve("lib/*").toString(), "build-logic/src/main/java/harness/ops/Verify.java",
+                    "exampleFastCheck"));
+        }
         require(Files.isRegularFile(w.path(migration)),migration);
     }
 }

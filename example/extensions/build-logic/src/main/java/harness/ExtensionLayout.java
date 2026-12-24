@@ -9,7 +9,7 @@ public final class ExtensionLayout {
             "client-customer", "infra.customer",
             "client-ai", "infra.ai",
             "client-mail", "infra.mail",
-            "messaging", "infra.messaging",
+            "messaging", "infra",
             "worker", "worker",
             "batch", "batch");
 }

@@ -1,8 +1,8 @@
 package com.rawanvil.harness.partner.presentation;
 
-import com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase;
-import com.rawanvil.harness.partner.application.query.GetPartnerQuery;
-import com.rawanvil.harness.partner.application.query.GetPartnerUseCase;
+import com.rawanvil.harness.partner.application.command.PartnerRegisterUseCase;
+import com.rawanvil.harness.partner.application.query.PartnerGetQuery;
+import com.rawanvil.harness.partner.application.query.PartnerGetUseCase;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
@@ -19,23 +19,23 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/partners")
 class PartnerController {
-    private final RegisterPartnerUseCase register;
-    private final GetPartnerUseCase get;
+    private final PartnerRegisterUseCase register;
+    private final PartnerGetUseCase get;
 
-    PartnerController(RegisterPartnerUseCase register, GetPartnerUseCase get) {
+    PartnerController(PartnerRegisterUseCase register, PartnerGetUseCase get) {
         this.register = register;
         this.get = get;
     }
 
     @PostMapping
-    ResponseEntity<PartnerResponse> register(@Valid @RequestBody RegisterPartnerRequest request) {
+    ResponseEntity<PartnerResponse> register(@Valid @RequestBody PartnerRegisterRequest request) {
         var id = register.execute(request.toCommand());
         return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));
     }
 
     @GetMapping("/{id}")
     ResponseEntity<PartnerResponse> find(@PathVariable("id") UUID id) {
-        var query = new GetPartnerQuery(id);
+        var query = new PartnerGetQuery(id);
         return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));
     }
 }

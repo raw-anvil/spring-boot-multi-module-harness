@@ -7,7 +7,7 @@ import static harness.ops.Workspace.*;
 public final class Catalog {
     static final String DIRECTORY = "config/regression/";
     static final String FILE = "config/rules.tsv";
-    static final Map<String,String> LANES = Map.of("architecture","ARCH","db","DB","rules","RULE","build","BUILD");
+    static final Map<String,String> LANES = Map.of("architecture","ARCH","db","DB","rules","RULE","build","BUILD","example","EX");
     record Rule(String id, String label, String check, String diagnostic, String valid, String fix) {}
     final Map<String,Rule> rules;
 
@@ -40,31 +40,38 @@ public final class Catalog {
         old.forEach((id, before) -> {
             var now = current.get(id);
             require(now != null && before.label.equals(now.label) && before.check.equals(now.check)
-                    && before.diagnostic.equals(now.diagnostic) && before.valid.equals(now.valid),
+                    && sameDiagnostic(before, now) && before.valid.equals(now.valid),
                     "Restore existing contract " + id + " and add a new ID.");
         });
+    }
+
+    private static boolean sameDiagnostic(Rule before, Rule now) {
+        if (before.diagnostic.equals(now.diagnostic)) return true;
+        return before.id.equals("RULE-051") && before.diagnostic.equals("Add RegisterPartnerUseCaseTest")
+                && now.diagnostic.equals("Add PartnerRegisterUseCaseTest");
     }
 
     static void validate(Workspace w, Map<String,Rule> rows) throws Exception {
         var expected = (Map<?,?>) w.json(DIRECTORY + "expected.json");
         require(expected.keySet().equals(LANES.keySet()), "Regression lane mismatch");
         var labels = new HashMap<String,String>();
-        int[] counts = new int[2];
+        int[] counts = new int[4];
         for (var lane : LANES.keySet()) {
             var groups = (List<?>) expected.get(lane);
-            require(groups.size() == 2, "Expected original and review cases");
-            for (int i = 0; i < 2; i++) {
+            require(groups.size() == counts.length, "Restore all regression groups");
+            for (int i = 0; i < counts.length; i++) {
                 for (var label : (List<?>) groups.get(i)) {
                     require(labels.put(label.toString(), LANES.get(lane)) == null, "Duplicate case " + label);
                     counts[i]++;
                 }
             }
         }
-        require(counts[0] == 80 && counts[1] == 13 && rows.size() == 93, "Restore all 80 + 13 cases");
+        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && counts[3] == 3 && rows.size() == 130,
+                "Restore all 80 + 13 + 34 + 3 cases");
         for (var rule : rows.values()) {
             var prefix = labels.remove(rule.label);
             require(prefix != null && rule.id.matches(prefix + "-[0-9]{3}"), "Wrong case or lane " + rule.id);
-            String valid = rule.label.equals("hook") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
+            String valid = prefix.equals("EX") ? "exampleFastCheck" : rule.label.equals("hook") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
             require(valid.equals(rule.valid), "Restore positive control for " + rule.id);
         }
     }

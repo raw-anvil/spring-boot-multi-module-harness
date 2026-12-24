@@ -21,17 +21,17 @@
 
 `POST /partners`에 JSON `{"name":"Sample"}`을 보내고 반환된 UUID로 `GET /partners/{id}`를 호출한다. 권한 정책이 없는 예제이므로 local 프로필과 루프백에서만 사용한다.
 
-회귀 검사 93건은 이 예제를 변형한다. 새 업무를 만들 때 이 폴더를 삭제하거나 실제 서비스 코드로 덮어쓰지 않는다.
+회귀 검사 130건 중 127건은 이 예제를 변형한다. 새 업무를 만들 때 이 폴더를 삭제하거나 실제 서비스 코드로 덮어쓰지 않는다.
 
 ## 내부 고객 조회부터 AI 초안 검토까지
 
-루트에서 **`./gradlew exampleFastCheck`** 를 실행한다. Docker, API 키, 외부 계정이 필요 없다. 의존성은 첫 실행 때 다운로드한다. [ExtensionFlowTest](extensions/spring-harness-api/src/test/java/com/rawanvil/harness/supportcase/ExtensionFlowTest.java)가 임시 포트에서 HTTP 서버를 열고 Spring 빈을 조립한다.
+루트에서 **`./gradlew exampleFastCheck`** 를 실행한다. Docker, API 키, 외부 계정이 필요 없다. 의존성은 첫 실행 때 다운로드한다. [ExtensionFlowTest](extensions/spring-harness-api/src/test/java/com/rawanvil/harness/ticket/ExtensionFlowTest.java)가 임시 포트에서 HTTP 서버를 열고 Spring 빈을 조립한다.
 
 ```mermaid
 flowchart LR
-  batch[TicketBatch] --> queue[(MemoryTicketQueue)]
-  queue --> worker[DraftWorker]
-  worker --> uc[CreateDraftUseCase]
+  batch[TicketEnqueueBatch] --> enqueue[TicketEnqueueUseCase] --> queue[(TicketMemoryQueue)]
+  worker[TicketDraftCreateWorker] --> uc[TicketDraftCreateUseCase]
+  uc -->|한 건 꺼내기| queue
   uc -->|1. 주제 조회| customer[client-customer]
   uc -->|2. 초안 생성| ai[client-ai]
   uc -->|3. 검토 요청| mail[client-mail]
@@ -46,6 +46,6 @@ flowchart LR
 | [업무별 패키지 배치](docs/architecture/packages.md) | [외부 발송과 멱등성](docs/guides/external-client.md) | [워커와 배치](docs/guides/worker-batch.md) |
 | | [AI 입력과 출력 검증](docs/guides/ai-client.md) | |
 
-[확장 예제](extensions)는 임시 복사본에만 6개 모듈을 더한다. extension-demo 프로필은 테스트 컨텍스트에서만 활성화한다. 고객·모델·메일 서버는 로컬 대역이며 큐는 메모리에만 존재한다. [상담 조건](extensions/docs/domain/supportcase.md)을 참고한다.
+[확장 예제](extensions)는 임시 복사본에만 6개 모듈을 더한다. extension-demo 프로필은 테스트 컨텍스트에서만 활성화한다. 고객·모델·메일 서버는 로컬 대역이며 큐는 메모리에만 존재한다. [상담 조건](extensions/docs/domain/ticket.md)을 참고한다.
 
-`exampleFastCheck`, `exampleCheck`, `exampleCi`는 정상 흐름과 실패 처리를 실행한 뒤 복사본에 잘못된 API 의존성과 잘못된 클라이언트 패키지를 넣는다. 두 진단이 모두 나오면 `Extension flow and both negative boundary checks verified`가 표시된다. 기존 `regressionTest`의 93건은 확장 모듈을 넣기 전의 Partner 복사본에서 따로 검증한다.
+`exampleFastCheck`, `exampleCheck`, `exampleCi`는 정상 흐름과 실패 처리를 실행한 뒤 복사본에 잘못된 API 의존성과 잘못된 클라이언트 패키지를 넣는다. Batch와 Worker의 행동 누락과 잘못된 역할도 각각 검사한다. 여섯 진단이 모두 나오면 `Extension flow and six negative boundary checks verified`가 표시된다. `regressionTest`는 Partner 복사본에서 기존 127건을 검증한다. 별도 예제 복사본에서 트랜잭션 추가, 101건만 거절하는 조건, 배치 문법 오류를 주입하고 실제 Stop 훅의 진단 3개를 대조한다.

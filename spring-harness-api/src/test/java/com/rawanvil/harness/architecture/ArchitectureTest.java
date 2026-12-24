@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 class ArchitectureTest {
     private static final String ROOT = "com.rawanvil.harness";
-    private static final String VERBS = "Register|Create|Update|Delete|Get|Find|List|Search|Cancel|Activate|Deactivate";
+    private static final Set<String> TECHNOLOGIES = Set.of("Jpa", "Http", "Memory");
     private static final Set<String> RELATIONS = Set.of("ManyToOne", "OneToMany", "OneToOne", "ManyToMany");
     private static final Set<String> INJECT = Set.of("Autowired", "Inject", "Resource", "Value", "PersistenceContext");
 
@@ -46,13 +46,14 @@ class ArchitectureTest {
                 .resideInAnyPackage("..infra..", "..presentation..").because("inject a port").check(types);
         slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().check(types);
         types.forEach(this::inspect);
+        relationships(types);
     }
 
     private void inspect(JavaClass type) {
         var name = type.getSimpleName();
         assertFalse(name.matches(".*(Manager|Helper|Util|Common|Processor)"), "Name the responsibility: " + name);
         if (name.endsWith("UseCase")) {
-            assertTrue(name.matches("(" + VERBS + ")[A-Z].*UseCase"), "Use verb + subject + UseCase: " + name);
+            checkAction(type);
             assertEquals(1, type.getMethods().stream().filter(m -> m.getModifiers().contains(PUBLIC)).count(),
                     "Expose one UseCase method: " + name);
         }
@@ -68,6 +69,95 @@ class ArchitectureTest {
                 access.getTarget().getFullName().equals("java.lang.System.out"), "Use SLF4J: " + access));
         type.getConstructors().forEach(c -> assertTrue(!injected(type) || c.getRawParameterTypes().size() <= 4,
                 "Split injected responsibilities: " + c.getFullName()));
+    }
+
+    private void relationships(com.tngtech.archunit.core.domain.JavaClasses types) {
+        var actions = types.stream().filter(type -> type.getPackageName().contains(".application."))
+                .filter(type -> type.getSimpleName().endsWith("UseCase"))
+                .map(this::actionKey).collect(java.util.stream.Collectors.toSet());
+        types.forEach(type -> checkRelationship(type, actions));
+    }
+
+    private String actionKey(JavaClass type) {
+        return feature(type) + "." + stem(type);
+    }
+
+    private void checkRelationship(JavaClass type, Set<String> actions) {
+        var name = type.getSimpleName();
+        if (type.getPackageName().endsWith(".domain")) {
+            return;
+        }
+        if (name.matches(".*(Command|Query|Request)")) {
+            assertTrue(actions.contains(actionKey(type)), "Missing same-feature UseCase for " + type);
+        }
+        checkData(type, actions);
+        checkImplementation(type);
+        checkEntry(type);
+    }
+
+    private void checkData(JavaClass type, Set<String> actions) {
+        if (type.getSimpleName().matches(".*(View|Response)")) {
+            assertFalse(actions.contains(actionKey(type)), "Data name matches an action: " + type);
+        }
+    }
+
+    private void checkImplementation(JavaClass type) {
+        if (!(type.getPackageName() + ".").contains(".infra.")) {
+            return;
+        }
+        var ports = type.getAllRawInterfaces().stream().filter(this::isPort).toList();
+        if (type.getSimpleName().matches(".*(Reader|Repository|Notifier|Client|Queue)")) {
+            assertFalse(ports.isEmpty(), "Implement an application or domain port: " + type);
+        }
+        ports.forEach(port -> checkTechnology(type, port));
+    }
+
+    private boolean isPort(JavaClass type) {
+        return type.getPackageName().startsWith(ROOT + ".")
+                && type.getPackageName().matches(".+[.](application[.](command|query)|domain)");
+    }
+
+    private void checkTechnology(JavaClass type, JavaClass port) {
+        var name = port.getSimpleName();
+        var subject = name.replaceFirst("(Reader|Repository|Notifier|Client|Queue)$", "");
+        var role = name.substring(subject.length());
+        assertFalse(role.isEmpty(), "Identify the interface role: " + port);
+        assertEquals(feature(port), feature(type), "Implement ports in their own feature");
+        assertTrue(TECHNOLOGIES.stream().anyMatch(tech -> type.getSimpleName().equals(subject + tech + role)),
+                "Insert technology before the port role: " + type + " implements " + port);
+    }
+
+    private void checkEntry(JavaClass type) {
+        if (!type.getPackageName().matches(".+[.](batch|worker)")) {
+            return;
+        }
+        type.getDirectDependenciesFromSelf().stream().map(Dependency::getTargetClass)
+                .filter(target -> target.getPackageName().startsWith(ROOT + "."))
+                .filter(target -> !target.equals(type)).forEach(this::entryTarget);
+        assertFalse(type.getMethods().isEmpty(), "Entry requires one UseCase: " + type);
+        type.getMethods().forEach(method -> checkCalls(method, "Entry requires one UseCase: "));
+    }
+
+    private void entryTarget(JavaClass target) {
+        assertTrue(target.getPackageName().matches(".+[.]application[.](command|query)"),
+                "Batch and Worker must use application inputs and UseCases: " + target);
+        assertTrue(target.isRecord() || target.getSimpleName().matches(".*(UseCase|Command|Query)"),
+                "Batch and Worker must use application inputs and UseCases: " + target);
+    }
+
+    private void checkAction(JavaClass type) {
+        var stem = stem(type);
+        var feature = feature(type);
+        assertTrue(stem.length() > feature.length() && stem.regionMatches(true, 0, feature, 0, feature.length())
+                && Character.isUpperCase(stem.charAt(feature.length())), "Use verb after the subject: " + type);
+        type.getMethods().stream().filter(method -> method.getModifiers().contains(PUBLIC))
+                .flatMap(method -> method.getRawParameterTypes().stream())
+                .filter(input -> input.getSimpleName().matches(".+(Command|Query)"))
+                .forEach(input -> assertEquals(stem, stem(input), "Match UseCase input: " + type));
+    }
+
+    private String stem(JavaClass type) {
+        return type.getSimpleName().replaceFirst("(UseCase|Command|Query|Request|View|Response)$", "");
     }
 
     private void checkReference(JavaClass from, JavaClass to) {
@@ -93,7 +183,7 @@ class ArchitectureTest {
                 || owner.isAnnotatedWith("org.springframework.stereotype.Controller")) {
             checkEndpoint(owner);
 
-            checkController(method);
+            checkCalls(method, "Call one UseCase: ");
         }
     }
 
@@ -118,10 +208,12 @@ class ArchitectureTest {
                 "Use a named state transition: " + method);
     }
 
-    private void checkController(JavaMethod method) {
-        var calls = method.getMethodCallsFromSelf();
-        assertEquals(1, calls.stream().filter(c -> c.getTargetOwner().getName().endsWith("UseCase")).count(),
-                "Call one UseCase: " + method);
+    private void checkCalls(JavaMethod method, String message) {
+        var calls = method.getMethodCallsFromSelf().stream().map(JavaMethodCall::getTargetOwner)
+                .filter(type -> type.getSimpleName().endsWith("UseCase")).toList();
+        assertEquals(1, calls.size(), message + method);
+        method.getRawParameterTypes().stream().filter(type -> type.getSimpleName().endsWith("Request"))
+                .forEach(request -> assertEquals(stem(calls.getFirst()), stem(request), "Match Request: " + method));
     }
 
     private void dependency(Dependency dependency) {
@@ -163,7 +255,8 @@ class ArchitectureTest {
         if (source.endsWith(".presentation")) {
             assertTrue(target.endsWith(".presentation") || target.contains(".application."),
                     "Call a UseCase instead: " + dependency);
-            assertFalse(to.getName().matches(".*(Reader|Repository|Adapter|Service)"), "Use a UseCase: " + dependency);
+            assertFalse(to.getName().matches(".*(Reader|Repository|Client|Notifier|Queue|Adapter|Service)"),
+                    "Use a UseCase: " + dependency);
         }
     }
 

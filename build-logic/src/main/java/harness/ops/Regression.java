@@ -25,13 +25,13 @@ public final class Regression {
             var tasks = new ArrayList<Callable<Void>>();
             for (var name : lanes) tasks.add(() -> {
                 long start = System.nanoTime();
-                source.temporary(true, w -> execute(w, name, lanes.size() > 1));
+                source.temporary(!name.equals("example"), w -> execute(w, name, lanes.size() > 1));
                 System.out.printf("%s: %.2fs%n",name,(System.nanoTime()-start)/1e9);
                 return null;
             });
             for (var future : pool.invokeAll(tasks)) future.get();
         }
-        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review = 93/93");
+        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example = 130/130");
     }
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
@@ -56,17 +56,10 @@ public final class Regression {
         var env = environment(w,name,parallel);
         Files.writeString(w.path("gradle.properties"), "\norg.gradle.workers.max=3\norg.gradle.caching=true\n",
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-        Files.writeString(w.path("build-logic/src/main/kotlin/harness.java.gradle.kts"), """
-
-                tasks.configureEach {
-                    if (this !is JavaCompile) {
-                        outputs.doNotCacheIf("Always execute regression verification") { true }
-                    }
-                }
-                """, StandardOpenOption.APPEND);
         var seen = new HashSet<String>();
         try (var build = new FixtureBuild(w,env,installation,home)) {
             if (name.equals("build")) {
+                Workspace.copy(w.path(Catalog.DIRECTORY + "fixtures/allowed"), w.root(), false);
                 var baseline = build.run("fastCheck");
                 require(baseline.code()==0,baseline.output());
             }

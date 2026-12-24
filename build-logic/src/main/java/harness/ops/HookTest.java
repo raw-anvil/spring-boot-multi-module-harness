@@ -38,8 +38,8 @@ final class HookTest {
 
     void verify() throws Exception {
         HarnessTest.commit(w);
-        String boundary = PROJECT+"-storage-db/src/main/java/"+BASE+"/partner/infra/ValidBoundary.java";
-        String valid = w.read(Catalog.DIRECTORY+"fixtures/ValidBoundary.java");
+        String boundary = PROJECT+"-storage-db/src/main/java/"+BASE+"/partner/infra/PartnerBoundaryEntity.java";
+        String valid = w.read(Catalog.DIRECTORY+"fixtures/PartnerBoundaryEntity.java");
         w.write(boundary,valid);
         stop(0,false);
         report("fastCheck",true);

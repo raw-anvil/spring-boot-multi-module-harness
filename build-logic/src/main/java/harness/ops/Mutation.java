@@ -46,15 +46,18 @@ record Mutation(String task, List<Map<String,String>> changes, Map<String,String
 
     void exercise(Workspace w, Map<String,String> env, Catalog catalog, FixtureBuild build) throws Exception {
         boolean hook = task.equals("hook");
-        if (hook) {
-            w.exec("git","init","-q");
-            w.exec("git","add",".");
-        }
+        if (hook) HarnessTest.commit(w);
         if (checks.containsKey("BUILD-003")) Files.createDirectories(w.path("extra"));
         var original = apply(w);
         try {
             var result = hook ? w.run(List.of(".claude/hooks/stop-check.sh"), env, "{}") : build.run(task);
             var output = result.output();
+            if (checks.containsKey("EX-003")) {
+                require(Files.isRegularFile(w.path("build/reports/harness/check.json")), output);
+                var report = (Map<?,?>) w.json("build/reports/harness/check.json");
+                require("exampleFastCheck".equals(report.get("task")) && Boolean.FALSE.equals(report.get("passed")),
+                        "Stop must report exampleFastCheck failure: " + report);
+            }
             require(result.code() == (hook ? 2 : 1), "Unexpected exit for " + checks + "\n" + output);
             for (var entry : checks.entrySet()) {
                 var rule = catalog.rules.get(entry.getKey());

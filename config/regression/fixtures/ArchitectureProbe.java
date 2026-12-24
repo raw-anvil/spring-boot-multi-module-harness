@@ -23,6 +23,10 @@ class ArchitectureProbe {
                     }
                 }
                 var classes = new ClassFileImporter().importPath(output);
+                if (!classes.contain("com.rawanvil.harness.partner.infra.PartnerJpaReader")
+                        || !classes.contain("com.rawanvil.harness.partner.infra.PartnerJpaRepository")) {
+                    throw new AssertionError("Missing infrastructure implementations");
+                }
                 try {
                     new ArchitectureTest().verify(classes);
                 } catch (AssertionError error) {

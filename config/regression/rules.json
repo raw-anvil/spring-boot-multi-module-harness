@@ -15,9 +15,9 @@
     "task": ":spring-harness-application:sourcesCheck",
     "changes": [
       {
-        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
-        "before": "\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass RegisterPartnerUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new RegisterPartnerUseCase(saved::add);\n        var id = register.execute(new RegisterPartnerCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
-        "after": "class RegisterPartnerUseCaseTest { @org.junit.jupiter.api.Test void empty() {} }"
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
+        "before": "\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass PartnerRegisterUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new PartnerRegisterUseCase(saved::add);\n        var id = register.execute(new PartnerRegisterCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
+        "after": "class PartnerRegisterUseCaseTest { @org.junit.jupiter.api.Test void empty() {} }"
       }
     ],
     "checks": {
@@ -185,7 +185,7 @@
         "delete": true
       },
       {
-        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
         "delete": true
       },
       {
@@ -208,7 +208,7 @@
     ],
     "checks": {
       "RULE-022": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
-      "RULE-051": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCase.java",
+      "RULE-051": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCase.java",
       "RULE-016": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerController.java",
       "RULE-032": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partnerquery/infra/Wrong.java",
       "RULE-020": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/common/infra/Wrong.java",
@@ -315,16 +315,108 @@
     "changes": [
       {
         "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/ProbeStorage.java",
-        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase;\nimport com.rawanvil.harness.partner.application.query.GetPartnerQuery;\nimport com.rawanvil.harness.partner.application.query.GetPartnerUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeStorage {\n    private final RegisterPartnerUseCase register;\n    private final GetPartnerUseCase get;\n\n    ProbeStorage(RegisterPartnerUseCase register, GetPartnerUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody RegisterPartnerRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new GetPartnerQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.infra.PartnerEntity value) {}\n}\n"
+        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.PartnerRegisterUseCase;\nimport com.rawanvil.harness.partner.application.query.PartnerGetQuery;\nimport com.rawanvil.harness.partner.application.query.PartnerGetUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeStorage {\n    private final PartnerRegisterUseCase register;\n    private final PartnerGetUseCase get;\n\n    ProbeStorage(PartnerRegisterUseCase register, PartnerGetUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody PartnerRegisterRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new PartnerGetQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.infra.PartnerEntity value) {}\n}\n"
       },
       {
         "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/ProbeRepository.java",
-        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase;\nimport com.rawanvil.harness.partner.application.query.GetPartnerQuery;\nimport com.rawanvil.harness.partner.application.query.GetPartnerUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeRepository {\n    private final RegisterPartnerUseCase register;\n    private final GetPartnerUseCase get;\n\n    ProbeRepository(RegisterPartnerUseCase register, GetPartnerUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody RegisterPartnerRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new GetPartnerQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.domain.PartnerRepository value) {}\n}\n"
+        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.PartnerRegisterUseCase;\nimport com.rawanvil.harness.partner.application.query.PartnerGetQuery;\nimport com.rawanvil.harness.partner.application.query.PartnerGetUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeRepository {\n    private final PartnerRegisterUseCase register;\n    private final PartnerGetUseCase get;\n\n    ProbeRepository(PartnerRegisterUseCase register, PartnerGetUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody PartnerRegisterRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new PartnerGetQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.domain.PartnerRepository value) {}\n}\n"
       }
     ],
     "checks": {
       "RULE-044": "ProbeStorage.java:",
       "RULE-037": "ProbeRepository.java:"
+    }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/SalesController.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass SalesController {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSyncCommand.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerSyncCommand {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaAdapter.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerJpaAdapter {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaImpl.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerJpaImpl {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerRequest.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerRequest {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQuery.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerQuery {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerCommand.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerCommand {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerUseCase.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerUseCase {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerSyncWorker.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerSyncWorker {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerSyncBatch.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerSyncBatch {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\ninterface PartnerQueue {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerQueue {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/Payload.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nrecord Payload(String value) {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/State.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nenum State { OPEN }\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.domain;\ninterface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.infra;\ninterface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/SalesRepository.java",
+        "create": "package com.rawanvil.harness.partner.domain;\ninterface SalesRepository {}\n"
+      }
+    ],
+    "checks": {
+      "RULE-055": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/SalesController.java",
+      "RULE-056": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSyncCommand.java",
+      "RULE-057": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaAdapter.java",
+      "RULE-058": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaImpl.java",
+      "RULE-059": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerRequest.java",
+      "RULE-060": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQuery.java",
+      "RULE-061": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerCommand.java",
+      "RULE-062": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerUseCase.java",
+      "RULE-063": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerSyncWorker.java",
+      "RULE-064": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerSyncBatch.java",
+      "RULE-065": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQueue.java",
+      "RULE-066": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerQueue.java",
+      "RULE-067": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/Payload.java",
+      "RULE-068": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/State.java",
+      "RULE-069": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/PartnerClient.java",
+      "RULE-070": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerClient.java",
+      "RULE-071": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/SalesRepository.java"
     }
   }
 ]
