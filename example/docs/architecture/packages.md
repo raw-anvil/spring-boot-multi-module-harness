@@ -8,7 +8,7 @@
 | client-customer | ticket.infra.customer | TicketCustomerHttpClient |
 | client-ai | ticket.infra.ai | TicketDraftHttpClient |
 | client-mail | ticket.infra.mail | TicketReviewHttpNotifier |
-| messaging | ticket.infra.messaging | TicketMemoryQueue |
+| messaging | ticket.infra | TicketMemoryQueue |
 | batch | ticket.batch | TicketEnqueueBatch |
 | worker | ticket.worker | TicketDraftCreateWorker |
 

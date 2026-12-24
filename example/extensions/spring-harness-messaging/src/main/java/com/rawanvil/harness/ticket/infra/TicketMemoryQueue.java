@@ -1,4 +1,4 @@
-package com.rawanvil.harness.ticket.infra.messaging;
+package com.rawanvil.harness.ticket.infra;
 
 import com.rawanvil.harness.ticket.application.command.TicketQueue;
 import java.util.concurrent.ArrayBlockingQueue;
