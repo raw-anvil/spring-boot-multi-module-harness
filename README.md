@@ -39,10 +39,11 @@ Stop 훅은 변경이 없거나 이미 한 번 중단한 턴이면 검사를 건
 
 ```mermaid
 flowchart TB
-  pr["GitHub Actions · pull_request"] --> app["기본 앱 · 1개<br/>check · prCheck · verifyApp"]
-  pr --> sample["Partner 예제 · 1개<br/>exampleCi"]
-  pr --> regression["회귀 검사 · 4개<br/>regressionTest"]
-  pr --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
+  pr["PR · 각 러너에서 Gradle 캐시 복원"] --> app["루트 Gradle · 1개<br/>check · prCheck · verifyApp"]
+  pr --> java["JDK 25 · 각 작업에서 Verify.java 직접 실행"]
+  java --> sample["Partner 예제 · 1개<br/>example"]
+  java --> regression["회귀 검사 · 4개<br/>regressionTest"]
+  java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]
   sample --> b["임시 프로젝트<br/>check · verifyApp"]
   regression --> c["rules 54 · architecture 25<br/>build 9 · db 5"]
@@ -53,14 +54,16 @@ flowchart TB
   classDef job fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef ok fill:#D1FAE5,stroke:#059669,color:#064E3B
   classDef bad fill:#FFEDD5,stroke:#EA580C,color:#7C2D12
-  class app,sample,regression,tools job
+  class app,java,sample,regression,tools job
   class pass ok
   class fail bad
 ```
 
 `./gradlew check`는 기본 앱의 정적 검사와 테스트를 실행한다. GitHub의 최종 `check`는 [워크플로](.github/workflows/check.yml)의 9개 작업 결과를 모아 병합 가능 여부를 판단한다.
 
-기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 8개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 임시 프로젝트를 준비하려고 루트 빌드를 한 번 더 실행하는 비용을 줄인다. 예제 프로젝트에서는 그대로 `check verifyApp`을 실행한다.
+기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 8개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제는 임시 프로젝트에서 `check verifyApp`을 실행한다.
+
+빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 최대 두 JVM에서 병렬로 실행한다.
 
 ### 어떤 실수를 어디서 잡나
 
@@ -118,23 +121,30 @@ flowchart TB
 
 ## 벤치마크
 
-README만 변경한 PR에서 [main 공유 캐시](#main-공유-캐시) 적용 후 **첫 실행은 2분 13초, 재실행은 2분 15초** 걸렸다. 두 실행 모두 9개 작업이 정확한 키를 복원했고, 회귀 93개 ID가 중복이나 누락 없이 [카탈로그](config/rules.tsv)와 일치했다.
+[PR #10](https://github.com/raw-anvil/spring-harness/pull/10)에서 **세 번 모두 2분 안에 통과했다.** 평균은 1분 52초로, 직전 PR의 2분 24초보다 32초(약 22%) 짧았다.
 
-| GitHub Actions 실행 | 캐시 적중 | 회귀 검사 | 전체 시간 |
+| GitHub Actions 실행 | 9개 작업의 캐시 상태 | 회귀 검사 | 전체 시간 |
+|---|---|---:|---:|
+| [PR #6 · 공유 캐시 도입 전](https://github.com/raw-anvil/spring-harness/actions/runs/51511727563) | 적중 0개 | 93/93 | 3분 30초 |
+| [PR #9 · 공유 캐시 적용](https://github.com/raw-anvil/spring-harness/actions/runs/51514579940) | 정확히 일치 | 93/93 | 2분 24초 |
+| [PR #10 · 1차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/1) | 이전 키 복원 | 93/93 | **1분 56초** |
+| [PR #10 · 2차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/2) | 정확히 일치 | 93/93 | **1분 47초** |
+| [PR #10 · 3차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/3) | 정확히 일치 | 93/93 | **1분 53초** |
+
+전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [규칙 목록](config/rules.tsv)과 중복이나 누락 없이 일치했다.
+
+### 병렬 작업별 소요 시간
+
+| 작업 | 1차 | 2차 | 3차 |
 |---|---:|---:|---:|
-| [적용 전 · PR #6](https://github.com/raw-anvil/spring-harness/actions/runs/51511727563) | 0/9 | 93/93 | 3분 30초 |
-| [적용 후 · PR #8 첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51513535690/attempts/1) | 9/9 | 93/93 | **2분 13초** |
-| [적용 후 · PR #8 재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51513535690/attempts/2) | 9/9 | 93/93 | **2분 15초** |
+| 기본 앱 빌드·통합·실행 검증 | 70초 | 82초 | 66초 |
+| Partner 예제 통합·실행 검증 | 99초 | 88초 | 93초 |
+| 회귀 검사 4개 그룹의 최솟값~최댓값 | 56~68초 | 44~61초 | 37~65초 |
+| Codex Stop 훅 | 75초 | 67초 | 78초 |
+| Claude Code Stop 훅 | 91초 | 90초 | 91초 |
+| 템플릿과 검사 규칙 | 74초 | 76초 | 71초 |
 
-워크플로 시작부터 최종 `check` 완료까지 대기 시간을 포함했다. 적용 후 두 번의 평균은 **2분 14초**로, 적용 전 한 번의 측정값보다 76초(약 36%) 짧았다. [main의 최초 캐시 준비](https://github.com/raw-anvil/spring-harness/actions/runs/51513110180)는 별도로 2분 45초가 걸렸다. 러너 대기 시간과 캐시 상태에 따라 결과는 달라질 수 있다.
-
-| 병렬 작업 | 첫 실행 | 재실행 |
-|---|---:|---:|
-| 기본 앱 빌드·통합·실행 검증 | 65초 | 74초 |
-| Partner 예제 통합·실행 검증 | 108초 | 116초 |
-| 회귀 검사 4개 그룹 | 58~79초 | 67~73초 |
-| Codex · Claude Code Stop 훅 | 75초 · 99초 | 109초 · 114초 |
-| 템플릿과 검사 규칙 | 104초 | 91초 |
+9개 작업이 병렬로 실행되므로 **마지막 작업이 끝나야 최종 검사가 시작된다.** PR #9에서는 캐시가 모두 적중했지만 예제 검증에 113초가 걸렸고, 이후 최종 검사에 러너가 배정되기까지 18초를 더 기다렸다. 캐시가 적중해도 테스트와 앱 기동은 매번 실행하므로 실제 시간은 달라질 수 있다.
 
 **로컬 회귀 93건은 중앙값 12.40초**로 15초 목표를 충족했다. [PR #5](https://github.com/raw-anvil/spring-harness/pull/5)의 `2dec5cc`에서 Apple M4 Pro로 `./gradlew regressionTest`를 실행했다. 준비 실행(14.62초) 후 세 번의 측정값은 11.83초, 12.40초, 12.93초였다. 앱 실행 검증과 두 에이전트의 전체 훅 테스트는 별도 명령이다.
 
