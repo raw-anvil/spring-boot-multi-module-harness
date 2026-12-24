@@ -8,7 +8,8 @@
     ],
     [
       "integer KRW"
-    ]
+    ],
+    []
   ],
   "architecture": [
     [
@@ -39,6 +40,25 @@
       "Require local profile",
       "Run all tests",
       "via reference"
+    ],
+    [
+      "missing Request",
+      "missing Query",
+      "missing Command",
+      "action Response",
+      "action View",
+      "missing queue technology",
+      "unlisted technology",
+      "technology placement",
+      "domain technology",
+      "missing contract",
+      "direct Batch",
+      "empty Batch",
+      "direct Worker",
+      "empty Worker",
+      "controller client",
+      "mismatched input",
+      "mismatched request"
     ]
   ],
   "rules": [
@@ -99,6 +119,25 @@
     [
       "nonempty test",
       "specific exception"
+    ],
+    [
+      "feature prefix",
+      "wrong role",
+      "adapter suffix",
+      "impl suffix",
+      "empty Request",
+      "empty Query",
+      "empty Command",
+      "empty UseCase",
+      "worker layer",
+      "batch layer",
+      "queue layer",
+      "queue interface",
+      "roleless record",
+      "roleless enum",
+      "domain role",
+      "infra port",
+      "domain repository"
     ]
   ],
   "build": [
@@ -114,6 +153,7 @@
       "Optional only",
       "Runtime boundary",
       "four operations"
-    ]
+    ],
+    []
   ]
 }

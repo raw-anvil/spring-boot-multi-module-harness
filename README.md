@@ -46,7 +46,7 @@ flowchart TB
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]
   sample --> b["임시 프로젝트<br/>check · verifyApp"]
-  regression --> c["rules 54 · architecture 25<br/>build 9 · db 5"]
+  regression --> c["rules 71 · architecture 42<br/>build 9 · db 5"]
   tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
   a & b & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
@@ -79,7 +79,7 @@ flowchart TB
 
 ## main 공유 캐시
 
-새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **9개 작업과 회귀 93건을 모두 실행**한다.
+새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **9개 작업과 회귀 127건을 모두 실행**한다.
 
 ```mermaid
 flowchart TB
@@ -90,7 +90,7 @@ flowchart TB
   keep --> shared
   shared -->|복원| first["새 PR · 첫 실행"]
   shared -->|복원| next["다른 PR · 첫 실행"]
-  first & next --> jobs["PR마다 9개 작업 실행<br/>회귀 93건 포함"]
+  first & next --> jobs["PR마다 9개 작업 실행<br/>회귀 127건 포함"]
   classDef source fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef cache fill:#D1FAE5,stroke:#059669,color:#064E3B
   classDef work fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -121,6 +121,8 @@ flowchart TB
 
 ## 벤치마크
 
+아래 기록은 회귀 93건을 실행하던 시점의 측정값이다. 현재는 [회귀 127건](#회귀-검사)과 확장 예제를 실행한다. 회귀 건수는 검사기가 지정된 위반을 감지하는지 보여준다. AI의 기능 구현 성공률을 비교하려면 같은 시작 커밋과 요청, 모델, 시간 제한을 고정하고 첫 검사 통과 여부, 수정 횟수, 독립적인 동작 테스트 결과를 함께 기록한다.
+
 [PR #10](https://github.com/raw-anvil/spring-harness/pull/10)에서 **세 번 모두 2분 안에 통과했다.** 평균은 1분 52초로, 직전 PR의 2분 24초보다 32초(약 22%) 짧았다.
 
 | GitHub Actions 실행 | 9개 작업의 캐시 상태 | 회귀 검사 | 전체 시간 |
@@ -131,7 +133,7 @@ flowchart TB
 | [PR #10 · 2차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/2) | 정확히 일치 | 93/93 | **1분 47초** |
 | [PR #10 · 3차](https://github.com/raw-anvil/spring-harness/actions/runs/51517032151/attempts/3) | 정확히 일치 | 93/93 | **1분 53초** |
 
-전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [규칙 목록](config/rules.tsv)과 중복이나 누락 없이 일치했다.
+전체 시간은 워크플로 시작부터 필수 `check` 완료까지로, 러너 배정 대기를 포함한다. PR #10의 세 실행은 같은 커밋(`3d167ff`)에서 측정했다. 매번 로그의 93개 ID가 [당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/3d167ff4069837c07ebe2847a869a28f74847cb0/config/rules.tsv)과 중복이나 누락 없이 일치했다.
 
 ### 병렬 작업별 소요 시간
 
@@ -159,7 +161,7 @@ JDK 25, Docker, Git, Bash를 준비한다.
 | Docker 없이 정적 검사와 단위 테스트 실행 | `./gradlew fastCheck` |
 | 실제 MySQL에서 앱 기동과 스키마 검사까지 실행 | `./gradlew check` |
 | 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./gradlew verifyApp` |
-| 회귀 사례 93건 재현과 진단 대조 | `./gradlew regressionTest` |
+| 회귀 사례 127건 재현과 진단 대조 | `./gradlew regressionTest` |
 | Codex·Claude Code 훅과 템플릿 검증 | `./gradlew harnessTest` |
 | 예제의 전체 검사와 실행 검증 | `./gradlew exampleCi` |
 | 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
@@ -244,8 +246,8 @@ flowchart TB
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|
-| `rules` | 54 | 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
-| `architecture` | 25 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
+| `rules` | 71 | 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
+| `architecture` | 42 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
 | `build` | 9 | 잘못된 모듈 의존성, Stop 훅 차단 실패 |
 | `db` | 5 | 시간 정밀도 오류, 실수형 원화 금액, 잘못된 DDL 설정 |
 
@@ -259,7 +261,7 @@ Gradle 빌드 로직과 Java 컴파일은 캐시를 활용한다. 모듈 검사�
 최초 실행에는 의존성 다운로드와 빌드 준비가 필요하다.
 Git과 Docker가 필요하다. 회귀 검사는 임시 복사본에만 위반 코드를 쓰고 원복한다.
 
-- `config/regression/`에 초기 80건과 리뷰에서 추가한 13건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
+- `config/regression/`에 초기 80건, 리뷰 13건, 이름과 시작점 규칙 34건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
 - Java 러너는 각 그룹의 ID를 카탈로그와 대조한다.
 - 새 사례에는 고유한 식별자와 기대 진단을 지정하고 해당 묶음의 기대 개수도 갱신한다.
 - 예상과 다른 오류, 차단 누락, 중복 사례, 개수 불일치는 모두 작업 실패로 처리한다.

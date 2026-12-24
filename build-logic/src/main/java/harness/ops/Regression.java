@@ -31,7 +31,7 @@ public final class Regression {
             });
             for (var future : pool.invokeAll(tasks)) future.get();
         }
-        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review = 93/93");
+        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming = 127/127");
     }
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
@@ -67,6 +67,7 @@ public final class Regression {
         var seen = new HashSet<String>();
         try (var build = new FixtureBuild(w,env,installation,home)) {
             if (name.equals("build")) {
+                Workspace.copy(w.path(Catalog.DIRECTORY + "fixtures/allowed"), w.root(), false);
                 var baseline = build.run("fastCheck");
                 require(baseline.code()==0,baseline.output());
             }

@@ -21,7 +21,15 @@
 - 동작이 바뀌지 않는 리팩터링은 이름이나 경로가 바뀐 경우에만 문서를 고친다.
 - docs/domain의 업무 조건은 `조건 | 결과` 표로 쓴다.
 
+## 클래스 이름
+1. 역할이 있는 타입은 업무명으로 시작한다. inboundforwarding은 InboundForwarding으로 쓴다.
+2. 행동은 대상 + 동사 + 역할로 짓고 PartnerRegisterUseCase, PartnerRegisterCommand, PartnerRegisterRequest처럼 맞춘다.
+3. 데이터에는 동사를 빼고 단건은 PartnerView·PartnerResponse, 목록 항목은 PartnerSummaryView·PartnerSummaryResponse로 쓴다.
+4. 구현체는 PartnerReader → PartnerJpaReader처럼 역할 앞에 기술명을 넣는다. Adapter와 Impl은 쓰지 않는다.
+5. 도메인 객체와 값 타입은 Partner, BusinessNumber처럼 업무 용어를 그대로 쓴다.
+
 ## 판단이 필요한 규칙
+- 검사는 단어의 품사를 구분하지 못한다. PartnerSummaryUseCase처럼 행동이 드러나지 않는 이름은 직접 고친다.
 - 외부 API를 트랜잭션 안에서 호출하지 않는다. 조회나 호출 실패를 빈 결과로 바꾸지 않는다.
 - ID로 조회하거나 수정하기 전에 현재 사용자의 권한을 확인한다. 정책이 미정이면 외부에 공개하지 않는다.
 - 목록 조회에는 건수 상한을 둔다. 잘못된 요청 형식에는 400을 반환한다.

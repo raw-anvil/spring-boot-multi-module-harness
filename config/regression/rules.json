@@ -326,5 +326,97 @@
       "RULE-044": "ProbeStorage.java:",
       "RULE-037": "ProbeRepository.java:"
     }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/SalesController.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass SalesController {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSyncCommand.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerSyncCommand {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaAdapter.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerJpaAdapter {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaImpl.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerJpaImpl {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerRequest.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerRequest {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQuery.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerQuery {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerCommand.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerCommand {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerUseCase.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerUseCase {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerSyncWorker.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerSyncWorker {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerSyncBatch.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerSyncBatch {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\ninterface PartnerQueue {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerQueue {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/Payload.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nrecord Payload(String value) {}\n"
+      },
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/State.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nenum State { OPEN }\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.domain;\ninterface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.infra;\ninterface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/SalesRepository.java",
+        "create": "package com.rawanvil.harness.partner.domain;\ninterface SalesRepository {}\n"
+      }
+    ],
+    "checks": {
+      "RULE-055": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/SalesController.java",
+      "RULE-056": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSyncCommand.java",
+      "RULE-057": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaAdapter.java",
+      "RULE-058": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaImpl.java",
+      "RULE-059": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerRequest.java",
+      "RULE-060": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQuery.java",
+      "RULE-061": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerCommand.java",
+      "RULE-062": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerUseCase.java",
+      "RULE-063": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerSyncWorker.java",
+      "RULE-064": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerSyncBatch.java",
+      "RULE-065": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerQueue.java",
+      "RULE-066": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerQueue.java",
+      "RULE-067": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/Payload.java",
+      "RULE-068": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/State.java",
+      "RULE-069": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/PartnerClient.java",
+      "RULE-070": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerClient.java",
+      "RULE-071": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/SalesRepository.java"
+    }
   }
 ]

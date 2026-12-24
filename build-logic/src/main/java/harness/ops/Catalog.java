@@ -55,18 +55,18 @@ public final class Catalog {
         var expected = (Map<?,?>) w.json(DIRECTORY + "expected.json");
         require(expected.keySet().equals(LANES.keySet()), "Regression lane mismatch");
         var labels = new HashMap<String,String>();
-        int[] counts = new int[2];
+        int[] counts = new int[3];
         for (var lane : LANES.keySet()) {
             var groups = (List<?>) expected.get(lane);
-            require(groups.size() == 2, "Expected original and review cases");
-            for (int i = 0; i < 2; i++) {
+            require(groups.size() == 3, "Expected original, review and naming cases");
+            for (int i = 0; i < counts.length; i++) {
                 for (var label : (List<?>) groups.get(i)) {
                     require(labels.put(label.toString(), LANES.get(lane)) == null, "Duplicate case " + label);
                     counts[i]++;
                 }
             }
         }
-        require(counts[0] == 80 && counts[1] == 13 && rows.size() == 93, "Restore all 80 + 13 cases");
+        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && rows.size() == 127, "Restore all 80 + 13 + 34 cases");
         for (var rule : rows.values()) {
             var prefix = labels.remove(rule.label);
             require(prefix != null && rule.id.matches(prefix + "-[0-9]{3}"), "Wrong case or lane " + rule.id);

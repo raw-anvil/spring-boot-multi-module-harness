@@ -21,7 +21,7 @@ ARCH-014	reader	ArchitectureTest	Use a UseCase	fastCheck	Controller에서 Reader
 ARCH-015	setter	ArchitectureTest	named state	fastCheck	공개 setter 대신 상태 변경을 표현하는 메서드를 쓰세요.
 ARCH-016	suffix	ArchitectureTest	Name the responsibility	fastCheck	역할이 드러나는 구체적인 클래스 이름을 쓰세요.
 ARCH-017	uc	ArchitectureTest	Move shared	fastCheck	같은 업무의 UseCase 호출을 없애고 공통 규칙을 도메인으로 옮기세요.
-ARCH-018	verb	ArchitectureTest	Use verb	fastCheck	동사와 대상 뒤에 UseCase를 붙이세요.
+ARCH-018	verb	ArchitectureTest	Use verb	fastCheck	업무 이름 뒤에 동사와 UseCase를 붙이세요.
 ARCH-019	Inject Clock	ArchitectureTest	Inject Clock	fastCheck	Clock을 주입받아 now(clock)을 호출하세요.
 ARCH-020	Name HTTP endpoints Controller	ArchitectureTest	Name HTTP endpoints Controller	fastCheck	HTTP 엔드포인트 클래스 이름을 Controller로 끝내세요.
 ARCH-021	No executed JUnit test	verifyTestExecution	No executed JUnit test	fastCheck	테스트 파일에 실행 가능한 JUnit 테스트를 추가하세요.
@@ -92,3 +92,37 @@ BUILD-006	runtimeabsent	modulesCheck	Runtime boundary: api	fastCheck	API에만 s
 BUILD-007	Optional only	typedCheck	Optional only	fastCheck	Optional은 반환 타입으로만 사용하세요.
 BUILD-008	Runtime boundary	modulesCheck	Runtime boundary	fastCheck	API에만 storage-db를 runtimeOnly로 연결하세요.
 BUILD-009	four operations	typedCheck	four operations	fastCheck	최종 연산을 포함해 스트림 연산을 4개 이하로 줄이세요.
+RULE-055	feature prefix	sourcesCheck	Start the Controller name	fastCheck	클래스 이름을 업무명으로 시작하세요.
+RULE-056	wrong role	sourcesCheck	Choose a role for application.query	fastCheck	조회에는 Query, 쓰기에는 Command를 사용하고 역할에 맞는 패키지에 두세요.
+RULE-057	adapter suffix	sourcesCheck	Avoid Adapter and Impl	fastCheck	기술 이름을 인터페이스 역할 앞에 넣으세요.
+RULE-058	impl suffix	sourcesCheck	Avoid Adapter and Impl	fastCheck	Impl 대신 기술명과 역할을 쓰세요.
+RULE-059	empty Request	sourcesCheck	Add an action before Request	fastCheck	업무명과 역할 사이에 행동 이름을 넣으세요.
+RULE-060	empty Query	sourcesCheck	Add an action before Query	fastCheck	업무명과 역할 사이에 행동 이름을 넣으세요.
+RULE-061	empty Command	sourcesCheck	Add an action before Command	fastCheck	업무명과 역할 사이에 행동 이름을 넣으세요.
+RULE-062	empty UseCase	sourcesCheck	Add an action before UseCase	fastCheck	업무명과 역할 사이에 행동 이름을 넣으세요.
+RULE-063	worker layer	sourcesCheck	Worker outside its layer	fastCheck	Worker는 worker 패키지에 두세요.
+RULE-064	batch layer	sourcesCheck	Batch outside its layer	fastCheck	Batch는 batch 패키지에 두세요.
+RULE-065	queue layer	sourcesCheck	Queue outside its layer	fastCheck	Queue는 application.command에 선언하세요.
+RULE-066	queue interface	sourcesCheck	Declare a port interface	fastCheck	Queue를 인터페이스로 선언하세요.
+RULE-067	roleless record	sourcesCheck	Prefix the value type	fastCheck	record에 업무명 접두사를 쓰세요.
+RULE-068	roleless enum	sourcesCheck	Prefix the value type	fastCheck	enum에 업무명 접두사를 쓰세요.
+RULE-069	domain role	sourcesCheck	Keep role types	fastCheck	외부 연동 인터페이스는 application에 두세요.
+RULE-070	infra port	sourcesCheck	Move the port out	fastCheck	infra에는 구현을 두세요.
+RULE-071	domain repository	sourcesCheck	Start the Repository name	fastCheck	Repository는 업무명으로 시작하세요.
+ARCH-026	missing Request	ArchitectureTest	Missing same-feature UseCase	fastCheck	같은 업무에 앞부분이 일치하는 UseCase를 두세요.
+ARCH-027	missing Query	ArchitectureTest	Missing same-feature UseCase	fastCheck	같은 업무에 앞부분이 일치하는 UseCase를 두세요.
+ARCH-028	missing Command	ArchitectureTest	Missing same-feature UseCase	fastCheck	같은 업무에 앞부분이 일치하는 UseCase를 두세요.
+ARCH-029	action Response	ArchitectureTest	Data name matches an action	fastCheck	데이터 이름에서 행동을 빼세요.
+ARCH-030	action View	ArchitectureTest	Data name matches an action	fastCheck	데이터 이름에서 행동을 빼세요.
+ARCH-031	missing queue technology	ArchitectureTest	Insert technology before the port role	fastCheck	인터페이스 역할 앞에 사용 중인 기술 이름을 넣으세요.
+ARCH-032	unlisted technology	ArchitectureTest	Insert technology before the port role	fastCheck	인터페이스 역할 앞에 사용 중인 기술 이름을 넣으세요.
+ARCH-033	technology placement	ArchitectureTest	Insert technology before the port role	fastCheck	인터페이스 역할 앞에 사용 중인 기술 이름을 넣으세요.
+ARCH-034	domain technology	ArchitectureTest	Insert technology before the port role	fastCheck	인터페이스 역할 앞에 사용 중인 기술 이름을 넣으세요.
+ARCH-035	missing contract	ArchitectureTest	Implement an application or domain port	fastCheck	infra 클래스가 해당 포트를 구현해야 합니다.
+ARCH-036	direct Batch	ArchitectureTest	Batch and Worker must use	fastCheck	시작점에서 UseCase만 호출하세요.
+ARCH-037	empty Batch	ArchitectureTest	Entry requires one UseCase	fastCheck	시작점에서 UseCase를 한 번 호출하세요.
+ARCH-038	direct Worker	ArchitectureTest	Batch and Worker must use	fastCheck	시작점에서 UseCase만 호출하세요.
+ARCH-039	empty Worker	ArchitectureTest	Entry requires one UseCase	fastCheck	시작점에서 UseCase를 한 번 호출하세요.
+ARCH-040	controller client	ArchitectureTest	Use a UseCase	fastCheck	Controller에서 Client에 직접 의존하지 마세요.
+ARCH-041	mismatched input	ArchitectureTest	Match UseCase input	fastCheck	UseCase와 입력 타입의 앞부분을 맞추세요.
+ARCH-042	mismatched request	ArchitectureTest	Match Request	fastCheck	Request와 호출하는 UseCase의 앞부분을 맞추세요.

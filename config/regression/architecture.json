@@ -28,7 +28,7 @@
     "changes": [
       {
         "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerFindUseCase.java",
-        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerFindUseCase {\npublic void run(PartnerGetUseCase other, PartnerGetQuery q) {\n        java.util.stream.Stream.of(q).map(other::execute).findFirst();\n    }\n}\n"
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerFindUseCase {\npublic void run(PartnerGetUseCase other) {\n        java.util.stream.Stream.of(new PartnerGetQuery(java.util.UUID.randomUUID())).map(other::execute).findFirst();\n    }\n}\n"
       }
     ],
     "checks": {
@@ -319,6 +319,236 @@
     ],
     "checks": {
       "ARCH-004": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerSyncRequest.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerSyncRequest {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-026": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSyncQuery.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerSyncQuery {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-027": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerSyncCommand.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass PartnerSyncCommand {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-028": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerGetResponse.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerGetResponse {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-029": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerGetView.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerGetView {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-030": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\npublic interface PartnerQueue {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerQueue.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerQueue implements com.rawanvil.harness.partner.application.command.PartnerQueue {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-031": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\npublic interface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerRandomClient.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerRandomClient implements com.rawanvil.harness.partner.application.command.PartnerClient {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-032": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSummaryReader.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\npublic interface PartnerSummaryReader {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerJpaSummaryReader.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerJpaSummaryReader implements com.rawanvil.harness.partner.application.query.PartnerSummaryReader {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-033": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/PartnerAuditRepository.java",
+        "create": "package com.rawanvil.harness.partner.domain;\npublic interface PartnerAuditRepository {}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerAuditRepository.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerAuditRepository implements com.rawanvil.harness.partner.domain.PartnerAuditRepository {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-034": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerHttpClient.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass PartnerHttpClient {}\n"
+      }
+    ],
+    "checks": {
+      "ARCH-035": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/batch/PartnerSyncBatch.java",
+        "create": "package com.rawanvil.harness.partner.batch;\nclass PartnerSyncBatch { com.rawanvil.harness.partner.domain.PartnerRepository port; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-036": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/batch/PartnerSyncBatch.java",
+        "create": "package com.rawanvil.harness.partner.batch;\nclass PartnerSyncBatch { public void run() {} }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-037": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/worker/PartnerSyncWorker.java",
+        "create": "package com.rawanvil.harness.partner.worker;\nclass PartnerSyncWorker { com.rawanvil.harness.partner.application.query.PartnerReader port; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-038": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/worker/PartnerSyncWorker.java",
+        "create": "package com.rawanvil.harness.partner.worker;\nclass PartnerSyncWorker { public void run() {} }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-039": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/PartnerClient.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\npublic interface PartnerClient {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerController.java",
+        "before": "class PartnerController {",
+        "after": "class PartnerController {\n    private com.rawanvil.harness.partner.application.command.PartnerClient client;"
+      }
+    ],
+    "checks": {
+      "ARCH-040": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/PartnerSearchUseCase.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass PartnerSearchUseCase { public void execute(PartnerGetQuery input) {} }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-041": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerGetRequest.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass PartnerGetRequest {}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerController.java",
+        "before": "PartnerRegisterRequest request)",
+        "after": "PartnerRegisterRequest request, PartnerGetRequest wrong)"
+      }
+    ],
+    "checks": {
+      "ARCH-042": ""
     }
   }
 ]
