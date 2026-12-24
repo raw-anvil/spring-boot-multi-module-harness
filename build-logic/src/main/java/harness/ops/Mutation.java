@@ -45,10 +45,11 @@ record Mutation(String task, List<Map<String,String>> changes, Map<String,String
     }
 
     void exercise(Workspace w, Map<String,String> env, Catalog catalog, FixtureBuild build) throws Exception {
-        boolean hook = task.equals("hook");
-        if (hook) HarnessTest.commit(w);
+        boolean hook = task.equals("hook") || task.equals("committedHook");
+        if (hook && !Files.exists(w.path(".git"))) HarnessTest.commit(w);
         if (checks.containsKey("BUILD-003")) Files.createDirectories(w.path("extra"));
         var original = apply(w);
+        if (task.equals("committedHook")) HarnessTest.commit(w);
         try {
             var result = hook ? w.run(List.of(".claude/hooks/stop-check.sh"), env, "{}") : build.run(task);
             var output = result.output();

@@ -16,9 +16,11 @@ public class TicketReviewSendUseCase {
 
     public void execute() {
         var delivery = outbox.claim();
-        delivery.lease().guard(() -> {
-            mailbox.submit(delivery.lease().ticket(), delivery.draft());
-            outbox.acknowledge(delivery.lease());
-        }, outbox::fail);
+        delivery.lease().guard("ticket.review.send", () -> deliver(delivery), outbox::fail);
+    }
+
+    private void deliver(TicketDelivery delivery) {
+        mailbox.submit(delivery.lease().ticket(), delivery.draft());
+        outbox.acknowledge(delivery.lease());
     }
 }

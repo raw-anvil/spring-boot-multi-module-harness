@@ -550,5 +550,90 @@
     "checks": {
       "ARCH-042": ""
     }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/Direct.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\nclass Direct { org.springframework.web.client.RestClient client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-043": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/application/command/Direct.java",
+        "create": "package com.rawanvil.harness.partner.application.command;\nclass Direct { java.net.http.HttpClient client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-044": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/application/query/Direct.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass Direct { java.sql.Connection client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-045": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/batch/Direct.java",
+        "create": "package com.rawanvil.harness.partner.batch;\nclass Direct { java.sql.Statement client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-046": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/worker/Direct.java",
+        "create": "package com.rawanvil.harness.partner.worker;\nclass Direct { java.net.http.HttpClient client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-047": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:test",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/domain/Direct.java",
+        "create": "package com.rawanvil.harness.partner.domain;\nclass Direct { java.net.http.HttpClient client; }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-048": ""
+    }
+  },
+  {
+    "task": ":spring-harness-application:verifyTestExecution",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
+        "before": "package com.rawanvil.harness.partner.application.command;\n\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass PartnerRegisterUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new PartnerRegisterUseCase(saved::add);\n        var id = register.execute(new PartnerRegisterCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
+        "after": "package com.rawanvil.harness.partner.application.command;\nclass PartnerRegisterUseCaseTest { @org.junit.jupiter.api.Test void unrelated() { org.junit.jupiter.api.Assertions.assertNotNull(getClass()); } }\n"
+      }
+    ],
+    "checks": {
+      "ARCH-049": ""
+    }
   }
 ]

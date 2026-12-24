@@ -18,6 +18,9 @@ final class Extensions {
         for (var module : List.of(API, PROJECT + "-application")) {
             Workspace.copy(overlay.resolve(module + "/src"), project.path(module + "/src"), false);
         }
+        var application = PROJECT + "-application/build.gradle.kts";
+        project.write(application,project.read(application)
+                + "\ndependencies { implementation(\"org.slf4j:slf4j-api\") }\n");
         var settings = new StringBuilder(project.read("settings.gradle.kts"));
         var dependencies = new StringBuilder(project.read(API_BUILD)).append("\ndependencies {\n");
         for (var role : ROLES) {

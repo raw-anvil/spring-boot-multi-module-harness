@@ -418,5 +418,18 @@
       "RULE-070": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/PartnerClient.java",
       "RULE-071": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/SalesRepository.java"
     }
+  },
+  {
+    "task": ":spring-harness-application:sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
+        "before": "assertEquals(1, saved.size());",
+        "after": "assertEquals(1, 1);"
+      }
+    ],
+    "checks": {
+      "RULE-072": ""
+    }
   }
 ]

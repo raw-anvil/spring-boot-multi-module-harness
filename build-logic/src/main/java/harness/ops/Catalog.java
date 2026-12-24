@@ -55,7 +55,7 @@ public final class Catalog {
         var expected = (Map<?,?>) w.json(DIRECTORY + "expected.json");
         require(expected.keySet().equals(LANES.keySet()), "Regression lane mismatch");
         var labels = new HashMap<String,String>();
-        int[] counts = new int[4];
+        int[] counts = new int[5];
         for (var lane : LANES.keySet()) {
             var groups = (List<?>) expected.get(lane);
             require(groups.size() == counts.length, "Restore all regression groups");
@@ -66,12 +66,12 @@ public final class Catalog {
                 }
             }
         }
-        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && counts[3] == 3 && rows.size() == 130,
-                "Restore all 80 + 13 + 34 + 3 cases");
+        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && counts[3] == 3 && counts[4] == 10 && rows.size() == 140,
+                "Restore all 80 + 13 + 34 + 3 + 10 cases");
         for (var rule : rows.values()) {
             var prefix = labels.remove(rule.label);
             require(prefix != null && rule.id.matches(prefix + "-[0-9]{3}"), "Wrong case or lane " + rule.id);
-            String valid = prefix.equals("EX") ? "exampleFastCheck" : rule.label.equals("hook") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
+            String valid = prefix.equals("EX") ? "exampleFastCheck" : rule.check.equals("Stop") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
             require(valid.equals(rule.valid), "Restore positive control for " + rule.id);
         }
     }

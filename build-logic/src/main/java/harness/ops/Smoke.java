@@ -15,6 +15,7 @@ public final class Smoke {
     private final Workspace w;
     private final HttpClient client = HttpClient.newHttpClient();
     private final Set<String> ids = new HashSet<>();
+    private final Set<String> observed = new HashSet<>();
     private Path log;
     private String container;
     private Process app;
@@ -31,6 +32,7 @@ public final class Smoke {
         try {
             start();
             Requests.verify(this);
+            verifyCoverage();
         } catch (Exception | AssertionError error) {
             Integer rows = null;
             try { rows = Integer.valueOf(sql(Requests.COUNT)); }
@@ -73,7 +75,7 @@ public final class Smoke {
         }
         phase = "startup";
         var builder = new ProcessBuilder(System.getProperty("java.home")+"/bin/java","-jar",
-                API + "/build/libs/harness.jar","--spring.profiles.active=local","--server.address=127.0.0.1","--server.port=0")
+                API + "/build/libs/harness.jar","--harness.verify=true","--spring.profiles.active=local","--server.address=127.0.0.1","--server.port=0")
                 .directory(w.root().toFile()).redirectErrorStream(true).redirectOutput(log.toFile());
         builder.environment().put("DB_USER","harness");
         builder.environment().put("DB_PASSWORD",password);
@@ -110,15 +112,43 @@ public final class Smoke {
             for (String key : List.of("@timestamp","log.level","error.type","requestId"))
                 if (event.get(key) instanceof String s && s.matches("[\\w.:+Z-]{1,128}")) item.put(key,s);
             if (event.get("message") instanceof String s && s.matches("HTTP [0-9]{3}")) item.put("message",s);
+            for (var key : List.of("route","method","durationMs","status","exceptionType"))
+                if (event.containsKey(key)) item.put(key,String.valueOf(event.get(key)));
             events.add(item);
         }
         return events;
     }
 
+    private void verifyCoverage() throws Exception {
+        for (var line : Files.readAllLines(log)) {
+            if (!line.startsWith("{") || !line.contains("Harness endpoints ")) continue;
+            var event = (Map<?,?>) new JsonSlurper().parseText(line);
+            var message = String.valueOf(event.get("message"));
+            if (!message.startsWith("Harness endpoints ")) continue;
+            var routes = new TreeSet<>(List.of(message.substring("Harness endpoints ".length()).split("[|]")));
+            routes.remove("");
+            requireCoverage(routes,observed);
+            System.out.println("Verified API mappings: " + routes);
+            return;
+        }
+        throw new IllegalStateException("Restore the runtime API inventory");
+    }
+
+    static void requireCoverage(Set<String> routes, Set<String> covered) {
+        var missing = new TreeSet<>(routes);
+        missing.removeAll(covered);
+        require(missing.isEmpty(),"[API-001] Add HTTP scenarios in Requests.java for " + missing);
+    }
+
     String expect(int expected, String path, String json) throws Exception {
+        return expect(expected,json == null ? "GET" : "POST",path,json);
+    }
+
+    String expect(int expected, String method, String path, String json) throws Exception {
         phase = "http-"+expected;
         var request = HttpRequest.newBuilder(URI.create(url+path)).timeout(Duration.ofSeconds(10));
-        if (json != null) request.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(json));
+        if (json != null) request.header("Content-Type","application/json");
+        request.method(method,json == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(json));
         var response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
         status = response.statusCode();
         bytes = response.body().getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
@@ -128,8 +158,12 @@ public final class Smoke {
         require(headers.size()==1 && UUID.fromString(headers.getFirst()).toString().equals(headers.getFirst())
                 && ids.add(headers.getFirst()),"Return one unique request ID");
         for (int i=0; i<30; i++) {
-            if (events(log).stream().anyMatch(e -> headers.getFirst().equals(e.get("requestId"))
-                    && ("HTTP "+status).equals(e.get("message")))) {
+            for (var e : events(log)) if ( headers.getFirst().equals(e.get("requestId"))
+                    && ("HTTP "+status).equals(e.get("message"))) {
+                require(method.equals(e.get("method")) && e.containsKey("route")
+                        && Integer.toString(status).equals(e.get("status"))
+                        && Long.parseLong(e.getOrDefault("durationMs","-1")) >= 0,"Log method, route, status and durationMs");
+                observed.add(method+" "+e.get("route"));
                 phase = "storage";
                 return response.body();
             }

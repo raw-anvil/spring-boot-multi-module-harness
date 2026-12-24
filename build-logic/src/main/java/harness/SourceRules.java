@@ -1,5 +1,7 @@
 package harness;
 
+import com.sun.source.tree.IdentifierTree;
+import com.sun.source.tree.LiteralTree;
 import com.sun.source.tree.AnnotationTree;
 import com.sun.source.tree.CatchTree;
 import com.sun.source.tree.ClassTree;
@@ -80,6 +82,20 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         scan(unit, null);
     }
 
+    private void checkAssertion(MethodInvocationTree call) {
+        var method = call.getMethodSelect().toString().replaceFirst(".*[.]", "");
+        var args = call.getArguments();
+        if (args.isEmpty()) return;
+        if (method.matches("assert(True|False|Null|NotNull)") && args.getFirst() instanceof LiteralTree)
+            fail(call, "Assert an observed result instead of a constant.");
+        if (!method.matches("assert(Equals|NotEquals|Same|NotSame|ArrayEquals)") || args.size() < 2) return;
+        var left = args.getFirst();
+        var right = args.get(1);
+        if ((left instanceof LiteralTree && right instanceof LiteralTree)
+                || (left instanceof IdentifierTree && left.toString().equals(right.toString())))
+            fail(call, "Assert an observed result instead of a constant.");
+    }
+
     private boolean isAdvice() {
         return name.equals("ApiExceptionHandler") && unit.getPackageName().toString().equals("com.rawanvil.harness")
                 && unit.getTypeDecls().getFirst() instanceof ClassTree t
@@ -112,6 +128,7 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         if (tree instanceof MemberSelectTree m && m.toString().startsWith("javax.")
                 && !jdk.contains(m.getExpression().toString()) && !jdk.contains(m.toString())
                 && m.getIdentifier().toString().matches("[A-Z].*")) fail(tree, "Use jakarta.* outside JDK packages.");
+        if (!main && tree instanceof MethodInvocationTree assertion) checkAssertion(assertion);
         if (tree instanceof MethodInvocationTree call && Expressions.longStream(call))
             fail(call, "Limit a stream chain to four operations including terminal.");
         if (tree instanceof MemberReferenceTree ref && ref.getName().contentEquals("now"))

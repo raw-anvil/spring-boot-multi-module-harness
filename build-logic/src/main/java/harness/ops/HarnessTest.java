@@ -13,6 +13,10 @@ public final class HarnessTest {
         require(Set.of("","contracts","codex","claude").contains(filter), "Unknown suite " + filter);
         if (filter.isEmpty() || filter.equals("contracts")) {
             catalog(w);
+            benchmark(w);
+            var routes = Set.of("POST /partners","GET /partners/preview");
+            rejects(() -> Smoke.requireCoverage(routes,Set.of("POST /partners","GET /partners/{id}")));
+            Smoke.requireCoverage(routes,routes);
             w.temporary(false, HookTest::changes);
             if (w.read("README.md").contains("<!-- template:start -->")) w.temporary(false, copy -> template(copy, installation));
             System.out.println("Catalog, diagnostics, domain reminders and template verified");
@@ -21,6 +25,20 @@ public final class HarnessTest {
             w.temporary(true, copy -> new HookTest(copy,agent).verify());
             System.out.println(agent + " Stop verified");
         }
+    }
+
+    private static void benchmark(Workspace w) throws Exception {
+        Benchmark.run(w,"");
+        var rows = new ArrayList<Map<String,Object>>();
+        for (var item : (List<?>) w.json("config/benchmark/tasks.json")) {
+            rows.add(Map.of("id",((Map<?,?>)item).get("id"),"firstPass",false,"finalPass",true,"interventions",0,
+                    "seconds",5,"tokens",1,"extraFiles",0,"policyEdits",0,"evidence","fixture"));
+        }
+        require(Benchmark.score(rows).get("recovered").equals(6L),"Check self-correction count");
+        rows.removeLast();
+        rejects(() -> Benchmark.score(rows));
+        rows.add(rows.getFirst());
+        rejects(() -> Benchmark.score(rows));
     }
 
     static String commit(Workspace w) throws Exception {

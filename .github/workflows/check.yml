@@ -23,11 +23,11 @@ jobs:
           - name: Regression db (5)
             suite: regressionTest db
             mysql: true
-          - name: Regression rules (71)
+          - name: Regression rules (72)
             suite: regressionTest rules
-          - name: Regression architecture (42)
+          - name: Regression architecture (49)
             suite: regressionTest architecture
-          - name: Regression build (9)
+          - name: Regression build (11)
             suite: regressionTest build
           - name: Codex Stop
             suite: harnessTest codex
