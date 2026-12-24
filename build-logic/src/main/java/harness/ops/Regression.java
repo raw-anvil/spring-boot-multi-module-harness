@@ -54,8 +54,10 @@ public final class Regression {
 
     private void execute(Workspace w, String name, boolean parallel) throws Exception {
         var env = environment(w,name,parallel);
-        Files.writeString(w.path("gradle.properties"), "\norg.gradle.workers.max=3\norg.gradle.caching=true\n",
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        var settings = List.of("", "org.gradle.workers.max=3", "org.gradle.caching=true",
+                "org.gradle.vfs.watch=false",
+                "org.gradle.jvmargs=-Xmx1g -XX:ActiveProcessorCount=3 -XX:+UseParallelGC");
+        Files.write(w.path("gradle.properties"), settings, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         var seen = new HashSet<String>();
         try (var build = new FixtureBuild(w,env,installation,home)) {
             if (name.equals("build")) {
