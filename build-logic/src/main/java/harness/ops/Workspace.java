@@ -132,6 +132,8 @@ public record Workspace(Path root) {
             } else {
                 var args = new ArrayList<>(List.of("./gradlew", task.startsWith("check") ? "--max-workers=3" : "--max-workers=2",
                         "--console=plain", "--continue"));
+                if (task.equals("fastCheck") && System.getenv("HARNESS_REGRESSION_NESTED") != null)
+                    args.add("-Dorg.gradle.jvmargs=-Xmx1g -XX:ActiveProcessorCount=3 -XX:+UseParallelGC -Dharness.nested=true");
                 args.addAll(List.of(task.split(" ")));
                 System.out.println(project.exec(args.toArray(String[]::new)));
                 if (args.contains("check") || args.contains("fastCheck")) Extensions.verify(project);

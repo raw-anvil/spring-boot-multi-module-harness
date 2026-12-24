@@ -8,6 +8,22 @@ class PartnerNormalizeUseCase {
     }
 
     private String normalize(String name) {
-        return name.strip();
+        var input = java.util.Optional.of(name);
+        return input.orElseThrow().strip();
+    }
+
+    private int boundary(int a, int b, int c, int d) {
+        int sum = a;
+        sum += b;
+        sum += c;
+        sum += d;
+        if (a > 0 && b > 0) {
+            if (c > 0 && d > 0) {
+                sum++;
+            }
+        }
+        sum++;
+        sum++;
+        return sum;
     }
 }

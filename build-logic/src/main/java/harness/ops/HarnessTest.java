@@ -14,6 +14,14 @@ public final class HarnessTest {
         if (filter.isEmpty() || filter.equals("contracts")) {
             catalog(w);
             benchmark(w);
+            boundaries(w);
+            var covered = new HashSet<String>();
+            Smoke.observe(covered, "GET /items", 404, "{}", body -> true);
+            Smoke.observe(covered, "GET /items", 200, "{}", null);
+            require(covered.isEmpty(), "Errors and unchecked responses must not satisfy coverage");
+            rejects(() -> Smoke.observe(covered, "GET /items", 200, "{}", body -> false));
+            Smoke.observe(covered, "GET /items", 200, "[]", "[]"::equals);
+            Smoke.requireCoverage(Set.of("GET /items"), covered);
             var routes = Set.of("POST /partners","GET /partners/preview");
             rejects(() -> Smoke.requireCoverage(routes,Set.of("POST /partners","GET /partners/{id}")));
             Smoke.requireCoverage(routes,routes);
@@ -29,6 +37,24 @@ public final class HarnessTest {
             w.temporary(true, copy -> new HookTest(copy,agent).verify());
             System.out.println(agent + " Stop verified");
         }
+    }
+
+    private static void boundaries(Workspace w) throws Exception {
+        w.temporary(false, copy -> {
+            var path = "fixture/src/test/java/boundary/Probe.java";
+            var file = Set.of(copy.path(path).toFile());
+            var prefix = "package boundary; class Probe { void test() { ";
+            var nested = "if (true) { if (true) { if (true) { ";
+            copy.write(path, prefix + nested + "java.util.Optional<String> x = java.util.Optional.empty(); } } } } }");
+            harness.SourceRules.verify(file);
+            copy.write(path, prefix + nested + "if (true) { return; } } } } } }");
+            try {
+                harness.SourceRules.verify(file);
+                throw new AssertionError("Reject test nesting at depth four");
+            } catch (IllegalStateException failure) {
+                require(failure.getMessage().contains("Flatten nested"), failure.getMessage());
+            }
+        });
     }
 
     private static void benchmark(Workspace w) throws Exception {

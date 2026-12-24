@@ -23,7 +23,7 @@ checkstyle {
     maxWarnings = 0
 }
 tasks.withType<Checkstyle>().configureEach {
-    configProperties = mapOf("limit" to if (name.endsWith("Main")) "5" else "15")
+    configProperties = mapOf("limit" to if (name.endsWith("Main")) "10" else "25")
 }
 pmd {
     toolVersion = catalog.findVersion("pmd").get().requiredVersion

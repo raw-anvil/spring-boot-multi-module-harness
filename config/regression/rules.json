@@ -37,7 +37,7 @@
       },
       {
         "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeBlock.java",
-        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeBlock {\nvoid check() { for (;;) { if (true) break; } }\n}\n"
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeBlock {\nvoid check() { for (;;) { if (true) { if (true) break; } } }\n}\n"
       },
       {
         "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeTernary.java",
@@ -136,7 +136,7 @@
     "changes": [
       {
         "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/Violations.java",
-        "create": "package com.rawanvil.harness.partner.infra;\nclass NotMatching {\n    void many(int a, int b, int c, int d) {\n        int x = 1; x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n    int branch(int x) {\n        if (x == 0) {\n            return 0;\n        } else if (x == 1) {\n            return 1;\n        } else if (x == 2) {\n            return 2;\n        }\n        return 3;\n    }\n    int fallback(int x) {\n        return switch (x) {\n            default -> 0;\n        };\n    }\n    String tooLong = \"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\";\n}\nclass Another {\n}\n"
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NotMatching {\n    void many(int a, int b, int c, int d, int e) {\n        int x = 1; x++; x++; x++; x++; x++; x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n    int branch(int x) {\n        if (x == 0 || x == 4 || x == 5) {\n            return 0;\n        } else if (x == 1) {\n            return 1;\n        } else if (x == 2) {\n            return 2;\n        }\n        return 3;\n    }\n    int fallback(int x) {\n        return switch (x) {\n            default -> 0;\n        };\n    }\n    String tooLong = \"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\";\n}\nclass Another {\n}\n"
       }
     ],
     "checks": {
@@ -157,7 +157,7 @@
       {
         "path": "spring-harness-domain/src/test/java/com/rawanvil/harness/partner/domain/PartnerTest.java",
         "before": "    }\n}\n",
-        "after": "    }\n\n    void excessive() {\n        int x = 0;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n}\n"
+        "after": "    }\n\n    void excessive() {\n        int x = 0;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n}\n"
       }
     ],
     "checks": {
@@ -170,7 +170,7 @@
       {
         "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
         "before": "    }\n}\n",
-        "after": "    }\n\n    void excessive() {\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n    }\n    void nested(boolean a, boolean b) { if (a) { if (b) { return; } } }\n}\n"
+        "after": "    }\n\n    void excessive() {\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n    }\n    void nested(boolean a, boolean b) { if (a) { if (b) { if (a) { if (b) { return; } } } } }\n}\n"
       }
     ],
     "checks": {

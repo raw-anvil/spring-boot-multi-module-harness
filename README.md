@@ -225,6 +225,10 @@ JDK 25, Docker, Git, Bash를 준비한다.
 | 예제의 전체 검사와 실행 검증 | `./gradlew exampleCi` |
 | 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
 
+[업무 검증 가이드](docs/testing/README.md)에서 기능에 맞는 시나리오를 선택한다. 정상 요청은 `app.verify`로 결과를 비교하고 오류 요청은 `app.expect`로 보낸다. 쓰기는 DB 상태를 함께 확인한다. 예제는 쓰기 실패, 롤백, 동일 작업의 동시 실행, 재시작 뒤 조회까지 검증한다.
+
+운영 메서드는 실행문 10개와 중첩 2단계, 테스트는 실행문 25개와 중첩 3단계까지 허용한다. 순환 복잡도는 5, 메서드 인자는 4개까지다. Optional은 반환값과 지역 변수로 사용할 수 있다.
+
 첫 업무는 루트 네 모듈의 동일한 업무 패키지에 작성한다. 첫 Flyway 마이그레이션은 `spring-harness-storage-db/src/main/resources/db/migration/V1__<설명>.sql`부터 시작한다. HTTP와 저장 검증은 `verifyApp`이 불러오는 `build-logic/src/main/java/harness/ops/Requests.java`에 추가한다.
 
 직접 실행할 때는 로컬 DB의 `DB_URL`, `DB_USER`, `DB_PASSWORD`를 설정하고 `./gradlew :spring-harness-api:bootRun`을 실행한다.
@@ -247,14 +251,14 @@ flowchart LR
   app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록<br/>HTTP 메서드 · 경로 패턴 · 핸들러"]
   app --> requests["Requests.java의 HTTP 시나리오"]
   requests --> logs["요청 ID로 응답과 로그 연결"]
-  routes & logs --> compare{"경로별 핸들러를<br/>모두 호출했나?"}
+  routes & logs --> compare{"경로별 2xx 응답과<br/>결과를 검증했나?"}
   compare -->|예| ok["API 범위 검사 통과"]
   compare -->|아니요| missing["API-001 · 누락 핸들러 표시"]
   style ok fill:#D1FAE5,stroke:#059669,color:#064E3B
   style missing fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
 ```
 
-- `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴, HTTP 메서드와 핸들러 메서드를 수집한다. Requests의 실제 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 핸들러 내부의 조건 분기나 다른 프로필은 별도 테스트가 필요하다.
+- `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴, HTTP 메서드와 핸들러 메서드를 수집한다. Requests의 결과 검증을 통과한 2xx 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 핸들러 내부의 조건 분기나 다른 프로필은 별도 테스트가 필요하다.
 - 요청 로그에는 요청 ID, 메서드, 경로 패턴, 상태, 소요 시간, 전파된 예외 타입을 남긴다. 작업 로그는 작업 번호·단계·시도·처리 결과·소요 시간을 남긴다. 상담 본문과 URL 쿼리는 기록하지 않는다.
 - JUnit 테스트에서 같은 클래스의 도우미와 람다를 따라가며 업무 객체 호출을 확인하고 상수끼리의 비교를 차단한다. 정적 호출 경로가 실행 중 실제로 선택되는지, 결과를 올바르게 검증하는지는 별도로 확인한다.
 - PR 요약과 build/reports/harness/policy.md에 검사 관련 변경 파일과 규칙 ID 증감, 검사 한도 변경 줄을 표시한다. 변경 의도와 완화 여부는 사람이 판정한다.

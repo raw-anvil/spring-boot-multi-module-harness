@@ -80,8 +80,8 @@
   ],
   "rules": [
     [
-      "CyclomaticComplexity-복잡도 4",
-      "ExecutableStatementCount-6문장",
+      "CyclomaticComplexity-복잡도 6",
+      "ExecutableStatementCount-11문장",
       "ID",
       "IllegalToken-default",
       "IllegalToken-else",
@@ -89,7 +89,7 @@
       "OneStatementPerLine-한 줄에 2문장",
       "OneTopLevelClass-타입 2개",
       "OuterTypeFilename-타입명 불일치",
-      "ParameterNumber-인자 4개",
+      "ParameterNumber-인자 5개",
       "Return",
       "appdomain",
       "base",
@@ -102,7 +102,7 @@
       "common",
       "data",
       "domainTest",
-      "fifteen",
+      "twentySix",
       "fixme",
       "indent",
       "javax",

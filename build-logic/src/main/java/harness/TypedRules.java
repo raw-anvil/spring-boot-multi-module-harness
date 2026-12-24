@@ -37,8 +37,9 @@ public final class TypedRules extends TreePathScanner<Void, Void> {
     @Override
     public Void visitVariable(VariableTree v, Void unused) {
         var type = trees.getElement(getCurrentPath());
-        if (type != null && type.asType().toString().startsWith("java.util.Optional"))
-            reject("Use Optional only for return values.");
+        if (type != null && (type.getKind().isField() || type.getKind() == javax.lang.model.element.ElementKind.PARAMETER)
+                && type.asType().toString().matches("java[.]util[.]Optional(Int|Long|Double)?(<.*>)?"))
+            reject("Use Optional only for returns and local variables.");
         return super.visitVariable(v, unused);
     }
 

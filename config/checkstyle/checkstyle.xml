@@ -23,11 +23,11 @@
         </module>
         <module name="ParameterNumber">
             <property name="tokens" value="METHOD_DEF"/>
-            <property name="max" value="3"/>
+            <property name="max" value="4"/>
         </module>
         <module name="MethodLength"><property name="max" value="40"/></module>
         <module name="CyclomaticComplexity">
-            <property name="max" value="3"/>
+            <property name="max" value="5"/>
             <property name="switchBlockAsSingleDecisionPoint" value="true"/>
         </module>
         <module name="IllegalToken">

@@ -11,11 +11,18 @@
 1. 변경된 동작을 보여주는 테스트를 작성한다.
 2. 업무 규칙과 상태 변경은 domain 객체의 메서드에 둔다. 숫자를 맞추려고 의미 없이 나누지 않는다.
 3. 메서드 이름으로 의도를 설명한다. private 메서드가 늘면 다른 타입에 속하는 책임인지 검토한다.
-4. 새 API를 추가하면 verifyApp가 호출하는 build-logic/src/main/java/harness/ops/Requests.java에 실제 호출과 결과 확인을 추가한다.
+4. 새 API를 추가하면 verifyApp가 호출하는 build-logic/src/main/java/harness/ops/Requests.java에 app.verify로 정상 응답과 최종 상태를 검증한다.
 5. 업무 규칙을 바꾸면 docs/domain의 해당 문서도 같은 PR에서 현재 동작으로 갱신한다.
 6. 개발 중 `./gradlew agentCheck`를 실행한다. 완료 전 `./gradlew check`와 `./gradlew verifyApp`를 실행한다.
 
 검사 변경 시 `./gradlew harnessTest`와 전체 검사 후 `./gradlew regressionTest`로 임시 복사본에서 우회 사례를 재현한다.
+
+## 업무 검증
+- [검증 가이드](docs/testing/README.md)에서 변경에 해당하는 시나리오를 고른다.
+- 여러 데이터를 바꾸면 중간 실패 후 전체 상태를, 동시 변경은 경합 후 최종 상태를 확인한다.
+- 재시도를 지원하면 실패 직후와 성공 이후의 재요청을 구분한다.
+- 외부 호출이 있으면 타임아웃과 실패 이후의 상태를 확인한다.
+- 상태 코드와 실제 저장 결과를 함께 확인한다.
 
 ## 문서 기준
 - 동작이 바뀌지 않는 리팩터링은 이름이나 경로가 바뀐 경우에만 문서를 고친다.
