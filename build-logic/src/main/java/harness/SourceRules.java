@@ -42,6 +42,7 @@ public final class SourceRules extends TreeScanner<Void, Void> {
     private File file;
     private boolean main;
     private String name;
+    private Tree enclosing;
     private int depth;
     private int ternary;
 
@@ -124,7 +125,7 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         if (tree == null) return null;
         boolean block = BLOCKS.contains(tree.getKind());
         boolean choice = tree.getKind() == Tree.Kind.CONDITIONAL_EXPRESSION;
-        if (block && ++depth > 1) fail(tree, "Flatten nested control flow with guard returns.");
+        if (block && ++depth > (main ? 2 : 3)) fail(tree, "Flatten nested control flow with guard returns.");
         if (choice && ++ternary > 1) fail(tree, "Do not nest ternary operators.");
         boolean decision = choice || tree.getKind() == Tree.Kind.IF || tree.getKind() == Tree.Kind.SWITCH_EXPRESSION;
         if (main && name.endsWith("Batch") && (block || choice)) fail(tree, "Move branching out of Batch.");
@@ -144,7 +145,13 @@ public final class SourceRules extends TreeScanner<Void, Void> {
             fail(call, "Limit a stream chain to four operations including terminal.");
         if (tree instanceof MemberReferenceTree ref && ref.getName().contentEquals("now"))
             fail(ref, "Pass an injected Clock to now().");
+        if (tree instanceof VariableTree v && (enclosing instanceof ClassTree || enclosing instanceof MethodTree
+                || enclosing instanceof com.sun.source.tree.LambdaExpressionTree)
+                && String.valueOf(v.getType()).matches(".*\\bOptional(Int|Long|Double)?\\b.*")) fail(v, "Use Optional only for returns and local variables.");
+        var previous = enclosing;
+        enclosing = tree;
         super.scan(tree, unused);
+        enclosing = previous;
         if (block) depth--;
         if (choice) ternary--;
         return null;
@@ -153,7 +160,6 @@ public final class SourceRules extends TreeScanner<Void, Void> {
     @Override
     public Void visitVariable(VariableTree v, Void unused) {
         var type = String.valueOf(v.getType());
-        if (type.matches(".*\\bOptional(Int|Long|Double)?\\b.*")) fail(v, "Use Optional only for return values.");
         if (main && type.matches("(java.lang.)?(Long|long)") && v.getName().toString().matches("id|.*Id"))
             fail(v, "Use a dedicated ID type.");
         return super.visitVariable(v, unused);

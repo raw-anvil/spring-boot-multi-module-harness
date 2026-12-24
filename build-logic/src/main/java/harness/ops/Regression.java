@@ -36,6 +36,7 @@ public final class Regression {
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
         var env = new HashMap<String,String>();
+        if (name.equals("example")) env.put("HARNESS_REGRESSION_NESTED", "true");
         env.put("CLAUDE_PROJECT_DIR", w.root().toString());
         env.put("JAVA_TOOL_OPTIONS", System.getenv().getOrDefault("JAVA_TOOL_OPTIONS","")
                 + " -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=3");

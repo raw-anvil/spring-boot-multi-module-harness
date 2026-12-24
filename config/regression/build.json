@@ -4,7 +4,7 @@
     "changes": [
       {
         "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/Lookup.java",
-        "create": "package com.rawanvil.harness.partner.application.query;\nclass Lookup {\nvoid f() { var value = java.util.Optional.of(1); }\n}\n"
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass Lookup {\nvoid f(java.util.Optional<Integer> value) {}\n}\n"
       }
     ],
     "checks": {

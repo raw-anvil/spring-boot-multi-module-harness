@@ -11,6 +11,35 @@ class PartnerNormalizeUseCaseTest {
         assertEquals(List.of("Ada"), normalized());
     }
 
+    @Test
+    void acceptsTwentyFiveStatements() {
+        int count = 0;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        count++;
+        assertEquals(23, count);
+    }
+
     private List<String> normalized() {
         return new PartnerNormalizeUseCase().execute(List.of(" Ada "));
     }
