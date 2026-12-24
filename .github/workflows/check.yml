@@ -21,6 +21,9 @@ jobs:
             command: python3 scripts/regression.py --lane rules
           - name: Regression build (9)
             command: python3 scripts/regression.py --lane build
+          - name: Example integration and API
+            command: python3 scripts/sample.py check && python3 scripts/sample.py verify
+            mysql: true
           - name: API and database
             command: ./scripts/verify.sh
             mysql: true

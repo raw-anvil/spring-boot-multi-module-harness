@@ -1,0 +1,22 @@
+# Partner 등록과 단건 조회
+
+네 모듈에서 같은 업무를 따라가는 예제다. 루트 프로젝트에는 이 디렉터리를 소스 경로나 Flyway 경로로 등록하지 않는다.
+
+| 모듈 | 살펴볼 코드 |
+|---|---|
+| [api](spring-harness-api/src) | HTTP 변환, 통합 테스트와 SQL 실행 횟수 |
+| [application](spring-harness-application/src) | 등록과 조회 UseCase, 조회 포트 |
+| [domain](spring-harness-domain/src) | Partner, 식별자, 저장 계약 |
+| [storage-db](spring-harness-storage-db/src) | JPA 매핑, 포트 구현과 첫 마이그레이션 |
+
+[업무 조건과 관련 코드](docs/domain/partner.md) · [HTTP 및 저장 검증](scripts/requests.sh)
+
+저장소 루트에서 실행한다. 각 명령은 임시 디렉터리에 공통 빌드 설정, 앱 진입점, 공통 검사와 이 예제만 조립하고 종료 시 복사본을 정리한다.
+
+- `python3 scripts/sample.py check`로 정적 검사, 단위 테스트, Testcontainers 통합 테스트를 실행한다.
+- `python3 scripts/sample.py verify`로 임시 MySQL과 앱을 띄우고 등록, 조회, 오류 응답, DB 행을 확인한다.
+- 직접 호출하려면 **예제 전용 빈 로컬 DB**를 준비한다. `DB_URL`, `DB_USER`, `DB_PASSWORD`를 설정하고 `python3 scripts/sample.py run`을 실행한다. Flyway가 해당 DB에 테이블을 만들며 종료 후에도 남는다.
+
+`POST /partners`에 JSON `{"name":"Sample"}`을 보내고 반환된 UUID로 `GET /partners/{id}`를 호출한다. 권한 정책이 없는 예제이므로 local 프로필과 루프백에서만 사용한다.
+
+회귀 검사 93건은 이 예제를 변형한다. 새 업무를 만들 때 이 폴더를 삭제하거나 실제 서비스 코드로 덮어쓰지 않는다.

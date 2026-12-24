@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
 rm -f build/reports/harness/verify-failure.json
+count_query="SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
 phase=build
 status=
 container=
@@ -12,7 +13,7 @@ cleanup() {
   result=$?
   trap - EXIT
   if [[ $result != 0 ]]; then
-    rows=$(sql "SELECT COUNT(*) FROM partner" 2>/dev/null || true)
+    rows=$(sql "$count_query" 2>/dev/null || true)
     python3 scripts/diagnostics.py "$tmp" "$phase" "$status" "$rows" || echo "Report unavailable" >&2
   fi
   if [[ -n "$pid" ]]; then
@@ -54,7 +55,7 @@ until grep -q 'Started Application' "$tmp/server.log"; do
   sleep 1
 done
 http=$(sed -nE 's/.*Tomcat started on port ([0-9]+).*/\1/p' "$tmp/server.log" | tail -1)
-url="http://127.0.0.1:$http/partners"
+url="http://127.0.0.1:$http"
 expect() {
   want=$1
   shift
@@ -64,23 +65,4 @@ expect() {
   python3 scripts/diagnostics.py "$tmp" request "$status"
   [[ "$status" == "$want" ]] || { echo "Expected HTTP $want" >&2; exit 1; }
 }
-expect 201 -H 'Content-Type: application/json' -d '{"name":"Sample"}' "$url"
-cp "$tmp/body" "$tmp/created"
-id=$(python3 -c 'import json,uuid,sys; print(uuid.UUID(json.load(sys.stdin)["id"]))' <"$tmp/body")
-expect 200 "$url/$id"
-python3 - "$tmp" "$id" <<'PY'
-import json, pathlib, sys
-for path in ('body', 'created'):
-    if json.loads((pathlib.Path(sys.argv[1])/path).read_text()) != dict(id=sys.argv[2], name='Sample'):
-        raise SystemExit('Check the HTTP payload against the registered partner.')
-PY
-phase=storage
-saved=$(sql "SELECT name FROM partner WHERE id=UUID_TO_BIN('$id') AND created_at=updated_at")
-[[ "$saved" == Sample ]] || { echo "Missing DB row or invalid audit timestamps" >&2; exit 1; }
-echo "MySQL: $id $saved"
-expect 400 -H 'Content-Type: application/json' -d '{}' "$url"
-expect 400 "$url/invalid"
-expect 404 "$url/00000000-0000-0000-0000-000000000000"
-phase=final-count
-[[ $(sql 'SELECT COUNT(*) FROM partner') == 1 ]]
-echo "Partner API and database verified."
+source scripts/requests.sh

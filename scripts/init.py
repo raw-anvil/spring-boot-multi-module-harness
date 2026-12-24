@@ -68,7 +68,7 @@ def plan(project, package):
         ):
             yield src, None, None
             continue
-        path = name.replace(PROJECT + "-", project + "-", 1) if name.startswith(PROJECT + "-") else name
+        path = name.replace(PROJECT + "-", project + "-", 1) if name.startswith((PROJECT + "-", "example/" + PROJECT + "-")) else name
         path = path.replace(
             "/java/" + PACKAGE.replace(".", "/") + "/", "/java/" + package.replace(".", "/") + "/"
         )

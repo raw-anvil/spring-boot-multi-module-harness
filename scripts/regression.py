@@ -9,9 +9,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.dont_write_bytecode = True
 import catalog
+import sample
 import original_cases
 import batches
-import shutil
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
@@ -167,13 +167,7 @@ CREATE TABLE invoice (total_krw DOUBLE, created_at DATETIME(6) NOT NULL, updated
 
 def worker(report):
     with TemporaryDirectory() as tmp:
-        folder = shutil.copytree(
-            root,
-            Path(tmp) / "fixture",
-            ignore=shutil.ignore_patterns(
-                ".git", ".gradle", ".kotlin", "build", ".idea", ".env", "__pycache__"
-            ),
-        )
+        folder = sample.create(Path(tmp) / "fixture")
         with (folder / "gradle.properties").open("a") as props:
             props.write("\norg.gradle.workers.max=3\norg.gradle.caching=true\n")
         with (folder / "build-logic/src/main/kotlin/harness.java.gradle.kts").open("a") as plugin:

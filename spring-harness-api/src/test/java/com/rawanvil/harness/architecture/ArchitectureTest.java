@@ -30,6 +30,11 @@ class ArchitectureTest {
     }
 
     void verify(com.tngtech.archunit.core.domain.JavaClasses types) {
+        assertTrue(types.contain(ROOT + ".Application"), "Check classpath: Application");
+        if (types.size() == 1) {
+            types.forEach(this::inspect);
+            return;
+        }
         var layers = Set.of(".presentation", ".application.command", ".application.query", ".domain", ".infra");
         for (String layer : layers) {
             assertTrue(types.stream().anyMatch(t -> t.getPackageName().endsWith(layer)), "Check classpath: " + layer);
