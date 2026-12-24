@@ -166,43 +166,44 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #17](https://github.com/raw-anvil/spring-harness/pull/17)의 최종 커밋에서 **로컬 회귀 140건은 캐시 준비 후 중앙값 13.27초**, **전체 CI는 2분 7초와 1분 56초**를 기록했다. 두 CI 실행 모두 [규칙 목록](https://github.com/raw-anvil/spring-harness/blob/1867d85cc379c345207b1f486bac57415efecd20/config/rules.tsv)의 140개 ID와 로그가 중복이나 누락 없이 일치했다.
+[PR #19](https://github.com/raw-anvil/spring-harness/pull/19)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.30초**, **전체 CI는 1분 52초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/fdf74213ebb0f09f2887948688b218ff8169264b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
 
 ### 로컬 회귀 검사
 
-Apple M4 Pro에서 `./gradlew regressionTest`를 단독 실행했다. 첫 실행은 Gradle이 보고한 빌드 시간이고, 이후 세 번은 `/usr/bin/time -p`로 측정한 프로세스 전체 시간이다.
+Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다.
 
-| 실행 조건 | 시간 | 15초 목표 |
+| 실행 조건 | 측정값 | 15초 목표 |
 |---|---:|---|
-| 빌드 로직 변경 직후 | 40초 | 초과 |
-| 캐시 준비 후 3회 | 13.69초 · 13.27초 · 12.47초 | 모두 충족 |
+| 빌드 로직 변경 직후 | 22.55초 | 초과 |
+| 캐시 준비 후 연속 3회 | 14.15초 · 13.30초 · 12.80초 | 모두 충족 |
+
+회귀 검사 전용 Gradle 데몬에 최대 1 GiB 힙과 병렬 GC를 적용하고, 실행 후 삭제하는 임시 프로젝트의 파일 감시를 껐다. 같은 143건을 실행한 최적화 전 3회의 중앙값은 15.38초였다. 캐시 준비 후 중앙값은 약 13.5% 줄었다.
 
 ### GitHub Actions 전체 CI
 
 | 실행 | Gradle 캐시 적중 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
 |---|---:|---:|---:|---:|
-| [첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51535949214/attempts/1) | 11/11 | 140/140 | 6/6 | **2분 7초** |
-| [재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51535949214/attempts/2) | 11/11 | 140/140 | 6/6 | **1분 56초** |
+| [PR #19](https://github.com/raw-anvil/spring-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | **1분 52초** |
 
-전체 시간에는 러너 대기도 포함한다. 첫 실행은 병렬 작업이 끝난 뒤 최종 `check` 시작까지 18초, 재실행은 6초가 걸렸다. 캐시 적중률은 같았지만 2분 목표를 충족한 것은 재실행 한 번이다.
+전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 대기를 포함한다. 아래 11개 작업은 병렬로 실행하며, 확장 경계 6건은 회귀 143건과 별도로 검증한다.
 
 <details>
 <summary>병렬 작업 11개와 최종 검사별 소요 시간</summary>
 
-| GitHub Actions 작업 | 첫 실행 | 재실행 |
-|---|---:|---:|
-| Build and integration tests | 74초 | 71초 |
-| Regression architecture (49) | 59초 | 58초 |
-| Example API and MySQL | 63초 | 71초 |
-| Regression rules (72) | 59초 | 60초 |
-| Regression db (5) | 48초 | 60초 |
-| Regression build (11) | 64초 | 60초 |
-| Template and contracts | 87초 | 80초 |
-| Claude Stop | 96초 | 92초 |
-| Example checks and integration | 75초 | 98초 |
-| Regression example (3) | 66초 | 90초 |
-| Codex Stop | 89초 | 82초 |
-| check | 5초 | 3초 |
+| GitHub Actions 작업 | 소요 시간 |
+|---|---:|
+| Regression build (11) | 76초 |
+| Build and integration tests | 80초 |
+| Template and contracts | 61초 |
+| Example API and MySQL | 62초 |
+| Claude Stop | 89초 |
+| Codex Stop | 80초 |
+| Regression architecture (51) | 54초 |
+| Regression example (3) | 63초 |
+| Example checks and integration | 86초 |
+| Regression db (5) | 54초 |
+| Regression rules (73) | 48초 |
+| check | 3초 |
 
 </details>
 
@@ -243,12 +244,12 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ```mermaid
 flowchart LR
-  app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록"]
+  app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록<br/>HTTP 메서드 · 경로 패턴 · 핸들러"]
   app --> requests["Requests.java의 HTTP 시나리오"]
   requests --> logs["요청 ID로 응답과 로그 연결"]
   routes & logs --> compare{"경로별 핸들러를<br/>모두 호출했나?"}
   compare -->|예| ok["API 범위 검사 통과"]
-  compare -->|아니요| missing["API-001 · 누락 경로 표시"]
+  compare -->|아니요| missing["API-001 · 누락 핸들러 표시"]
   style ok fill:#D1FAE5,stroke:#059669,color:#064E3B
   style missing fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
 ```
@@ -298,11 +299,12 @@ flowchart TB
   logic --> ops["harness.ops<br/>Java 실행 코드"]
   plugin --> lint["Checkstyle · PMD<br/>sourcesCheck · typedCheck"]
   plugin --> tests["JUnit · ArchUnit<br/>verifyTestExecution"]
+  tests --> proof["JUnit 진입점에서 도우미·람다를 거쳐<br/>업무 객체 호출에 도달하는지 확인"]
   plugin --> integration["API 통합 테스트 · MySQL<br/>verifyIntegrationExecution"]
   ops --> catalog["catalogCheck"]
   project["루트 build.gradle.kts"] --> root["docsCheck · modulesCheck"]
   ops --> commands["독립 실행 태스크<br/>회귀 · 훅 · 예제 · 초기화"]
-  lint & tests & root & catalog --> fast["fastCheck · Docker 불필요"]
+  lint & proof & root & catalog --> fast["fastCheck · Docker 불필요"]
   fast & integration --> full["Gradle check"]
   classDef shared fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef result fill:#D1FAE5,stroke:#059669,color:#064E3B
@@ -322,12 +324,13 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  source["격리된 복사본"] --> original["기존 코드·구조·빌드·DB 127건"]
-  source --> added["추가 13건<br/>직접 I/O 7 · 테스트 4 · 문서 2"]
-  source --> example["예제 변경 3건<br/>트랜잭션 · 건수 상한 · 문법 오류"]
-  example --> hook["Stop 훅 실행<br/>exampleFastCheck"]
-  hook --> proof["종료 코드 2 · 실패 보고서<br/>EX-001 ~ EX-003 진단"]
-  original & added & proof --> match["규칙 목록 대조<br/>143개 ID 일치"]
+  source["격리된 복사본 5개"] --> rules["코드 규칙 73건<br/>상수식 비교 등"]
+  source --> arch["아키텍처 51건<br/>직접 URL 호출 · 미호출 도우미 등"]
+  source --> build["빌드 11건<br/>모듈 의존성 · 커밋 후 Stop 훅"]
+  source --> db["DB 5건<br/>MySQL 스키마"]
+  source --> example["확장 예제 3건<br/>트랜잭션 · 건수 상한 · 문법 오류"]
+  rules & arch & build & db & example --> proof["위반별 실패와 기대 진단 대조"]
+  proof --> match["카탈로그와 실행 ID 일치<br/>143 / 143"]
   style match fill:#D1FAE5,stroke:#059669,color:#064E3B
 ```
 
