@@ -46,7 +46,7 @@ public final class Catalog {
     }
 
     static void validate(Workspace w, Map<String,Rule> rows) throws Exception {
-        var expected = (Map<?,?>) w.json(DIRECTORY + "expected.json");
+        var expected = (Map<?,?>) JsonFiles.read(w, DIRECTORY + "expected.json");
         require(expected.keySet().equals(LANES.keySet()), "Regression lane mismatch");
         var labels = new HashMap<String,String>();
         int[] counts = new int[2];

@@ -42,7 +42,7 @@ public final class Smoke {
             report.put("rowCount",rows);
             var events = events(log);
             report.put("events",events.subList(Math.max(0,events.size()-10),events.size()));
-            w.report("verify-failure",report);
+            JsonFiles.report(w, "verify-failure",report);
             System.err.println(report);
             throw error;
         } finally {

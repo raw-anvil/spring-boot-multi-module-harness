@@ -14,7 +14,7 @@ val home = gradle.gradleUserHomeDir
 val installation = requireNotNull(gradle.gradleHomeDir)
 val suite = providers.gradleProperty("suite").orElse("")
 val lane = providers.gradleProperty("lane").orElse("")
-for (task in listOf("exampleCi", "harnessTest", "regressionTest")) {
+for (task in listOf("harnessTest", "regressionTest")) {
     tasks.register<JavaExec>(task) {
         workingDir = projectDir.parentFile.parentFile
         classpath = sourceSets.main.get().runtimeClasspath
