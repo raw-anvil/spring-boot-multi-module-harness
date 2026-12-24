@@ -9,10 +9,12 @@ public final class Regression {
     private final Workspace source;
     private final Catalog catalog;
     private final Path home;
+    private final Path installation;
 
-    public Regression(Workspace source, Path home) throws Exception {
+    public Regression(Workspace source, Path home, Path installation) throws Exception {
         this.source = source;
         this.home = home;
+        this.installation = installation;
         catalog = new Catalog(source, "");
     }
 
@@ -62,19 +64,21 @@ public final class Regression {
                     }
                 }
                 """, StandardOpenOption.APPEND);
-        if (name.equals("build")) {
-            var baseline = w.run(List.of("./gradlew","fastCheck","--console=plain"),env,"");
-            require(baseline.code()==0,baseline.output());
-        }
         var seen = new HashSet<String>();
-        var batch = new ProbeBatch(w, catalog, env);
-        for (var mutation : Mutation.load(w,name)) {
-            for (var id : mutation.checks().keySet())
-                require(catalog.rules.containsKey(id) && id.startsWith(Catalog.LANES.get(name)+"-") && seen.add(id),
-                        "Unexpected or duplicate case " + id);
-            if (!batch.prepare(mutation)) mutation.exercise(w,env,catalog);
+        try (var build = new FixtureBuild(w,env,installation,home)) {
+            if (name.equals("build")) {
+                var baseline = build.run("fastCheck");
+                require(baseline.code()==0,baseline.output());
+            }
+            var batch = new ProbeBatch(w, catalog, env);
+            for (var mutation : Mutation.load(w,name)) {
+                for (var id : mutation.checks().keySet())
+                    require(catalog.rules.containsKey(id) && id.startsWith(Catalog.LANES.get(name)+"-") && seen.add(id),
+                            "Unexpected or duplicate case " + id);
+                if (!batch.prepare(mutation)) mutation.exercise(w,env,catalog,build);
+            }
+            batch.verify();
         }
-        batch.verify();
         for (var rule : catalog.rules.values()) {
             if (!rule.id().startsWith(Catalog.LANES.get(name)+"-")) continue;
             require(seen.contains(rule.id()), "Missing case " + rule.id());

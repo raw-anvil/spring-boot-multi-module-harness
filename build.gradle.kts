@@ -70,8 +70,9 @@ fastCheck.configure { dependsOn(modulesCheck) }
 val workspace = harness.ops.Workspace(projectDir.toPath())
 val lane = providers.gradleProperty("lane").orElse("")
 val userHome = gradle.gradleUserHomeDir.toPath()
+val installation = requireNotNull(gradle.gradleHomeDir).toPath()
 tasks.register("regressionTest") {
-    doLast { harness.ops.Regression(workspace, userHome).run(lane.get()) }
+    doLast { harness.ops.Regression(workspace, userHome, installation).run(lane.get()) }
 }
 
 val baseCommit = providers.gradleProperty("baseCommit").orElse("")
@@ -100,7 +101,7 @@ tasks.register("verifyApp") {
     dependsOn(":spring-harness-api:bootJar")
     doLast { harness.ops.Smoke(workspace).run() }
 }
-mapOf("exampleCheck" to "check", "exampleVerify" to "verifyApp", "exampleRun" to "run").forEach { (name, action) ->
+mapOf("exampleCi" to "check verifyApp", "exampleCheck" to "check", "exampleVerify" to "verifyApp", "exampleRun" to "run").forEach { (name, action) ->
     tasks.register(name) { doLast { workspace.example(action) } }
 }
 

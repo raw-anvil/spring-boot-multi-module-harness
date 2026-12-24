@@ -9,16 +9,11 @@ jobs:
       matrix:
         include:
           - name: Build and integration tests
-            command: check prCheck
+            command: check prCheck verifyApp
+            save: true
             mysql: true
-          - name: API and database
-            command: verifyApp
-            mysql: true
-          - name: Example integration
-            command: exampleCheck
-            mysql: true
-          - name: Example API and database
-            command: exampleVerify
+          - name: Example integration and API
+            command: exampleCi
             mysql: true
           - name: Regression db (5)
             command: regressionTest -Plane=db
@@ -51,12 +46,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
+      - name: Restore Gradle distribution and dependencies
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: gradle
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ runner.arch }}-
+            setup-java-Linux-x64-gradle-
       - name: Run Gradle verification
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
           BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
         run: ./gradlew ${{ matrix.command }} -PbaseCommit="$BASE_COMMIT" --max-workers=2 --console=plain --continue
+      - name: Save complete dependency cache from the full build
+        if: matrix.save && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
 
   check:
     if: always()

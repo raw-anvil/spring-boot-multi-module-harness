@@ -129,7 +129,9 @@ public record Workspace(Path root) {
                 try { require(process.waitFor() == 0, "Example failed"); }
                 finally { process.destroy(); }
             } else {
-                System.out.println(project.exec("./gradlew", task, "--max-workers=2", "--console=plain"));
+                var args = new ArrayList<>(List.of("./gradlew", "--max-workers=2", "--console=plain", "--continue"));
+                args.addAll(List.of(task.split(" ")));
+                System.out.println(project.exec(args.toArray(String[]::new)));
             }
         });
     }

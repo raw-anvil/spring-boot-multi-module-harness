@@ -44,7 +44,7 @@ record Mutation(String task, List<Map<String,String>> changes, Map<String,String
         return before;
     }
 
-    void exercise(Workspace w, Map<String,String> env, Catalog catalog) throws Exception {
+    void exercise(Workspace w, Map<String,String> env, Catalog catalog, FixtureBuild build) throws Exception {
         boolean hook = task.equals("hook");
         if (hook) {
             w.exec("git","init","-q");
@@ -53,9 +53,7 @@ record Mutation(String task, List<Map<String,String>> changes, Map<String,String
         if (checks.containsKey("BUILD-003")) Files.createDirectories(w.path("extra"));
         var original = apply(w);
         try {
-            var args = hook ? List.of(".claude/hooks/stop-check.sh") :
-                    List.of("./gradlew",task,"--console=plain","--continue");
-            var result = w.run(args, env, "{}");
+            var result = hook ? w.run(List.of(".claude/hooks/stop-check.sh"), env, "{}") : build.run(task);
             var output = result.output();
             require(result.code() == (hook ? 2 : 1), "Unexpected exit for " + checks + "\n" + output);
             for (var entry : checks.entrySet()) {
