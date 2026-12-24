@@ -1,16 +1,17 @@
-# 큐를 통한 작업 전달
+# MySQL 작업 큐와 Transactional Outbox
 
-TicketEnqueueUseCase가 TicketQueue.publish로 상담 번호를 넣고 TicketDraftCreateUseCase가 take로 한 건을 꺼낸다. 실제 구현 TicketMemoryQueue는 프로세스 안에서 최대 100건을 보관한다. Spring 이벤트는 배치와 워커를 호출하는 동기 신호로만 쓴다.
+상담 초안을 만들고 검토함으로 전달하는 두 단계는 MySQL 8.0만 공유한다. 예제 messaging 모듈의 Flyway V2가 두 테이블을 만든다. Spring 이벤트는 실행 신호다. 서버를 다시 띄운 뒤 신호를 보내면 남은 행부터 처리한다.
 
-`./gradlew exampleFastCheck`에서 큐에 두 건을 넣은 직후 발송 횟수는 0이다. TicketDraftRun 이벤트를 한 번에 2건 처리하도록 보내면 두 건이 순서대로 처리된다.
-
-| 예제의 한계 | 영속 브로커 도입 시 결정할 것 |
+| 단계 | 트랜잭션 범위 |
 |---|---|
-| 재시작하면 큐가 사라지고 다른 서버와 공유되지 않는다 | 메시지 계약과 보존 기간, DB 변경과 함께 기록할 outbox |
-| 꺼낸 뒤 실패하면 자동 복구가 없다 | 처리 성공 후 승인, 제한된 재시도와 실패 메시지 격리 |
-| 큐가 가득 차면 추가 도중 실패할 수 있다 | 생산 속도 제한, 부분 성공 기록과 재개 지점 |
-| 중복 이벤트를 허용한다 | 소비자와 [외부 발송](external-client.md)의 멱등 키 |
+| TicketSelection | TicketJdbcQueue.publish가 요청당 최대 100건을 ticket_job에 모두 등록하거나 롤백한다. |
+| TicketDraftRun | 한 건을 선점해 커밋하고 고객 조회와 AI 호출을 한다. TicketJdbcQueue.complete가 초안 저장, 작업 완료, ticket_outbox 한 행 추가를 함께 커밋한다. |
+| TicketReviewRun | TicketOutboxJdbcQueue가 한 건을 선점해 커밋한다. HTTP 전송이 성공하면 별도 트랜잭션으로 sent_at을 기록한다. |
 
-로컬 예제 전용이다. remove()로 먼저 꺼내므로 모델 호출이 실패해도 해당 건은 이미 큐에서 사라졌다. 재시도나 재등록은 없다.
+두 테이블 모두 실행 직전에 `LIMIT 1 FOR UPDATE SKIP LOCKED`로 가져온다. 선점 시도마다 attempts를 올린다. DB의 UTC 시각을 사용하며 60초가 지나면 다음 실행에서 재선점할 수 있다. 완료와 실패는 job_id, claimed_at, lease_token이 일치하고 기한 내인 경우에만 반영한다.
 
-Kafka를 쓰려면 전송 어댑터에서 직렬화와 소비 위치를 관리한다. application에는 Kafka 라이브러리 타입을 노출하지 않는다.
+실패하면 30초 뒤부터 다시 선점할 수 있다. 최초 시도를 포함해 3회 실패하면 failed_at을 남긴다. 마지막 시도에서 프로세스가 죽으면 기한이 지난 뒤 다음 선점 호출에서 최종 실패로 바뀐다. 예제에는 자동 폴링이나 최종 실패 재등록이 없다. [워커 실행](worker-batch.md)을 참고한다.
+
+전송 직후 서버가 멈추면 같은 초안을 다시 보낼 수 있다. [검토함의 멱등 키](external-client.md)가 중복 저장을 막는다. 선점 만료 후 AI 호출 자체가 반복될 수도 있다. 운영 시 외부 호출의 총 제한 시간을 선점 기한보다 짧게 잡고 영구 오류 분류, 실패 건 알림, 초안 보존 기간을 정한다.
+
+`./gradlew exampleFastCheck`는 테스트 대역으로 흐름을 검사한다. `./gradlew exampleCheck`는 Docker에서 MySQL을 띄워 동시 선점, 재선점, 최종 실패, 롤백, 앱 재시작과 중복 전송까지 확인한다.

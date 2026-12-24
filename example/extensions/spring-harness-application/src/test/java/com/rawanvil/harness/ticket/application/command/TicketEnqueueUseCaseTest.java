@@ -3,26 +3,17 @@ package com.rawanvil.harness.ticket.application.command;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.util.ArrayDeque;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
-class TicketEnqueueUseCaseTest implements TicketQueue {
-    private final ArrayDeque<String> queue = new ArrayDeque<>();
-
-    public void publish(String ticket) {
-        queue.add(ticket);
-    }
-
-    public String take() {
-        return queue.remove();
-    }
+class TicketEnqueueUseCaseTest {
+    private final TicketTestQueue queue = new TicketTestQueue();
 
     @Test
     void publishesOneHundred() {
-        var enqueue = new TicketEnqueueUseCase(this);
+        var enqueue = new TicketEnqueueUseCase(queue);
         enqueue.execute(new TicketEnqueueCommand(Collections.nCopies(100, "T1")));
-        assertEquals(100, queue.size());
+        assertEquals(100, queue.waiting.size());
     }
 
     @Test
@@ -38,10 +29,10 @@ class TicketEnqueueUseCaseTest implements TicketQueue {
     }
 
     private void rejectsBeforePublishing(int size) {
-        var enqueue = new TicketEnqueueUseCase(this);
+        var enqueue = new TicketEnqueueUseCase(queue);
         var ids = Collections.nCopies(size, "T1");
         assertThrows(IllegalArgumentException.class, () -> enqueue.execute(new TicketEnqueueCommand(ids)),
                 "Reject oversized batch before publishing, size=" + size);
-        assertEquals(0, queue.size());
+        assertEquals(0, queue.waiting.size());
     }
 }

@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.rawanvil.harness.ticket.application.command.TicketDraftRun;
+import com.rawanvil.harness.ticket.application.command.TicketOutboxQueue;
+import com.rawanvil.harness.ticket.application.command.TicketQueue;
+import com.rawanvil.harness.ticket.application.command.TicketReviewRun;
 import com.rawanvil.harness.ticket.application.command.TicketSelection;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -37,7 +40,12 @@ class ExtensionFlowTest {
         server.start();
         context.getEnvironment().setActiveProfiles("extension-demo");
         context.registerBean(RestClient.class, this::client);
-        context.scan("com.rawanvil.harness.ticket");
+        var store = new TicketTestStore();
+        context.registerBean(TicketQueue.class, () -> store);
+        context.registerBean(TicketOutboxQueue.class, store::outbox);
+        var root = "com.rawanvil.harness.ticket.";
+        context.scan(root + "application", root + "batch", root + "worker",
+                root + "infra.ai", root + "infra.customer", root + "infra.mail");
         context.refresh();
     }
 
@@ -60,6 +68,8 @@ class ExtensionFlowTest {
         context.publishEvent(new TicketSelection(List.of("T1", "T1")));
         assertEquals(0, attempts.get());
         context.publishEvent(new TicketDraftRun(2));
+        assertEquals(0, attempts.get());
+        context.publishEvent(new TicketReviewRun(2));
         assertEquals(2, attempts.get());
         assertEquals(1, inbox.size());
         assertEquals("Review refund:refund", inbox.get("T1"));
@@ -96,11 +106,11 @@ class ExtensionFlowTest {
     @Test
     void fullBatchFitsEmptyQueue() {
         context.publishEvent(new TicketSelection(java.util.Collections.nCopies(100, "T1")));
-        var tickets = context.getBean(com.rawanvil.harness.ticket.application.command.TicketQueue.class);
+        var tickets = context.getBean(TicketQueue.class);
         for (int index = 0; index < 100; index++) {
-            assertEquals("T1", tickets.take());
+            assertEquals("T1", tickets.claim().ticket());
         }
-        assertThrows(java.util.NoSuchElementException.class, tickets::take);
+        assertThrows(java.util.NoSuchElementException.class, tickets::claim);
     }
 
     private void review(HttpExchange exchange) throws IOException {

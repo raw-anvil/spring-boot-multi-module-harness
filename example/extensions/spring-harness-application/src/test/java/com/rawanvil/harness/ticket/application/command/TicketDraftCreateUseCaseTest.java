@@ -3,20 +3,10 @@ package com.rawanvil.harness.ticket.application.command;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.util.HashMap;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
-class TicketDraftCreateUseCaseTest implements TicketQueue {
-    private final java.util.ArrayDeque<String> tickets = new java.util.ArrayDeque<>();
-
-    public void publish(String ticket) {
-        tickets.add(ticket);
-    }
-
-    public String take() {
-        return tickets.remove();
-    }
-
+class TicketDraftCreateUseCaseTest {
     @Test
     void externalCallsStayOutsideTransactions() throws NoSuchMethodException {
         var type = TicketDraftCreateUseCase.class;
@@ -27,12 +17,11 @@ class TicketDraftCreateUseCaseTest implements TicketQueue {
 
     @Test
     void routesDraftToReview() {
-        var inbox = new HashMap<String, String>();
-        var useCase = new TicketDraftCreateUseCase(this, id -> "refund", topic -> "Review " + topic, inbox::put);
-        publish("T1");
-        publish("T2");
+        var tickets = new TicketTestQueue();
+        var useCase = new TicketDraftCreateUseCase(tickets, id -> "refund", topic -> "Review " + topic);
+        tickets.publish(List.of("T1", "T2"));
         useCase.execute();
-        assertEquals("T2", take());
-        assertEquals("Review refund", inbox.get("T1"));
+        assertEquals("T2", tickets.claim().ticket());
+        assertEquals("Review refund", tickets.completed.get("T1"));
     }
 }

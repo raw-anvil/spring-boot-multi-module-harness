@@ -4,13 +4,13 @@
 
 | 모듈 | 기본 패키지 뒤의 경로 | 대표 타입 |
 |---|---|---|
-| application | ticket.application.command | TicketEnqueueUseCase, TicketQueue, TicketDraftCreateUseCase, TicketCustomerClient, TicketDraftClient, TicketReviewNotifier |
+| application | ticket.application.command | TicketEnqueueUseCase, TicketQueue, TicketDraftCreateUseCase, TicketCustomerClient, TicketDraftClient, TicketReviewNotifier, TicketReviewSendUseCase, TicketOutboxQueue |
 | client-customer | ticket.infra.customer | TicketCustomerHttpClient |
 | client-ai | ticket.infra.ai | TicketDraftHttpClient |
 | client-mail | ticket.infra.mail | TicketReviewHttpNotifier |
-| messaging | ticket.infra | TicketMemoryQueue |
+| messaging | ticket.infra | TicketJdbcQueue, TicketOutboxJdbcQueue |
 | batch | ticket.batch | TicketEnqueueBatch |
-| worker | ticket.worker | TicketDraftCreateWorker |
+| worker | ticket.worker | TicketDraftCreateWorker, TicketReviewSendWorker |
 
 고객 정보를 읽는 호출도 초안 생성 명령의 일부라면 command가 소유한다. 화면에 보여줄 고객 조회는 별도 application.query에 조회 모델과 Reader를 둔다. 두 경로는 서로 호출하지 않는다.
 
