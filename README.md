@@ -3,7 +3,7 @@
 **Java 25 · Spring Boot 4.1 · Gradle 9 · MySQL 8.0**
 
 Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 Spring 멀티모듈 템플릿이다.
-네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
+네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner와 외부 연동 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
 
 [검사 흐름](#검사-흐름) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
@@ -41,7 +41,7 @@ Stop 훅은 변경이 없거나 이미 한 번 중단한 턴이면 검사를 건
 flowchart TB
   pr["PR · 각 러너에서 Gradle 캐시 복원"] --> app["루트 Gradle · 1개<br/>check · prCheck · verifyApp"]
   pr --> java["JDK 25 · 각 작업에서 Verify.java 직접 실행"]
-  java --> sample["Partner 예제 · 1개<br/>example"]
+  java --> sample["Partner · 연동 예제 1개<br/>example"]
   java --> regression["회귀 검사 · 4개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]

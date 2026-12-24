@@ -21,8 +21,10 @@ final class Layout {
         if (role.equals("api") && pkg.equals(BASE)
                 && Set.of("Application", "ClockConfiguration", "ApiExceptionHandler").contains(name)) return;
         var business = "(?![a-z]+(?:query|command|domain|infra|presentation)\\.)[a-z][a-z0-9]*";
-        if (!pkg.matches(Pattern.quote(BASE) + "\\." + business + "\\." + LAYERS.get(role)))
-            failures.add(file + ": " + "Use " + BASE + ".<feature>." + LAYERS.get(role));
+        var extension = ExtensionLayout.PACKAGES.get(role);
+        var layer = extension == null ? LAYERS.get(role) : Pattern.quote(extension);
+        if (!pkg.matches(Pattern.quote(BASE) + "\\." + business + "\\." + layer))
+            failures.add(file + ": " + "Use " + BASE + ".<feature>." + (extension == null ? layer : extension));
         if (name.endsWith("UseCase") && !role.equals("application")) failures.add(file + ": " + "Move UseCase into application.");
         if (name.endsWith("Controller") && !role.equals("api")) failures.add(file + ": " + "Move Controller into presentation.");
         if (name.endsWith("Entity") && !role.equals("storage-db")) failures.add(file + ": " + "Move Entity into infra.");
