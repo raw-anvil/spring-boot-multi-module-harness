@@ -41,22 +41,8 @@ jobs:
       - name: Prefetch MySQL during Java and cache setup
         if: matrix.mysql
         run: nohup docker pull mysql:8.0.46 >"$RUNNER_TEMP/mysql-pull.log" 2>&1 </dev/null &
-      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00
-        id: java
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Restore Gradle distribution and dependencies
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+      - uses: ./.github/actions/gradle
         id: gradle
-        with:
-          path: |
-            /home/runner/.gradle/caches
-            /home/runner/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            gradle-${{ runner.os }}-${{ runner.arch }}-
-            setup-java-Linux-x64-gradle-
       - name: Run Gradle verification
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
@@ -66,10 +52,8 @@ jobs:
         if: matrix.save && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
         with:
-          path: |
-            /home/runner/.gradle/caches
-            /home/runner/.gradle/wrapper
-          key: ${{ steps.gradle.outputs.cache-primary-key }}
+          path: ${{ steps.gradle.outputs.cache-path }}
+          key: ${{ steps.gradle.outputs.cache-key }}
 
   check:
     if: always()
