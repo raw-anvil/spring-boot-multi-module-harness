@@ -45,12 +45,12 @@ flowchart TB
   pr --> java["JDK 25 · 각 작업에서 Verify.java 직접 실행"]
   java --> sample["예제 검사 · 1개<br/>check"]
   java --> smoke["예제 실행 · 1개<br/>verifyApp"]
-  java --> regression["회귀 140건 · 5개<br/>regressionTest"]
+  java --> regression["회귀 143건 · 5개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · 검사 정책 변경 요약<br/>API 매핑 대조 · MySQL"]
   sample --> b["통합 테스트<br/>확장 경계 6건"]
   smoke --> e["Partner API 호출<br/>MySQL 저장 확인"]
-  regression --> c["rules 72 · architecture 49<br/>build 11 · db 5 · example 3"]
+  regression --> c["rules 73 · architecture 51<br/>build 11 · db 5 · example 3"]
   tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
   a & b & e & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
@@ -124,7 +124,7 @@ sequenceDiagram
 
 ## main 공유 캐시
 
-새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **11개 작업과 회귀 140건을 모두 실행**한다.
+새 PR은 첫 실행부터 `main`에 저장된 Gradle 배포판과 의존성을 복원할 수 있다. 캐시가 적중해도 **11개 작업과 회귀 143건을 모두 실행**한다.
 
 ```mermaid
 flowchart TB
@@ -135,7 +135,7 @@ flowchart TB
   keep --> shared
   shared -->|복원| first["새 PR · 첫 실행"]
   shared -->|복원| next["다른 PR · 첫 실행"]
-  first & next --> jobs["PR마다 11개 작업 실행<br/>회귀 140건 포함"]
+  first & next --> jobs["PR마다 11개 작업 실행<br/>회귀 143건 포함"]
   classDef source fill:#DBEAFE,stroke:#2563EB,color:#172554
   classDef cache fill:#D1FAE5,stroke:#059669,color:#064E3B
   classDef work fill:#FEF3C7,stroke:#D97706,color:#78350F
@@ -219,7 +219,7 @@ JDK 25, Docker, Git, Bash를 준비한다.
 | Docker 없이 정적 검사와 단위 테스트 실행 | `./gradlew fastCheck` |
 | 실제 MySQL에서 앱 기동과 스키마 검사까지 실행 | `./gradlew check` |
 | 임시 앱의 404 응답, 요청 ID, 구조화 로그와 MySQL 연결 확인 | `./gradlew verifyApp` |
-| 회귀 사례 140건 재현과 진단 대조 | `./gradlew regressionTest` |
+| 회귀 사례 143건 재현과 진단 대조 | `./gradlew regressionTest` |
 | Codex·Claude Code 훅과 템플릿 검증 | `./gradlew harnessTest` |
 | 예제의 전체 검사와 실행 검증 | `./gradlew exampleCi` |
 | 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
@@ -246,16 +246,16 @@ flowchart LR
   app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록"]
   app --> requests["Requests.java의 HTTP 시나리오"]
   requests --> logs["요청 ID로 응답과 로그 연결"]
-  routes & logs --> compare{"메서드와 경로 패턴을<br/>모두 호출했나?"}
+  routes & logs --> compare{"경로별 핸들러를<br/>모두 호출했나?"}
   compare -->|예| ok["API 범위 검사 통과"]
   compare -->|아니요| missing["API-001 · 누락 경로 표시"]
   style ok fill:#D1FAE5,stroke:#059669,color:#064E3B
   style missing fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
 ```
 
-- `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴과 HTTP 메서드를 수집한다. Requests의 실제 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 경로의 헤더·파라미터별 분기나 다른 프로필은 별도 테스트가 필요하다.
+- `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴, HTTP 메서드와 핸들러 메서드를 수집한다. Requests의 실제 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 핸들러 내부의 조건 분기나 다른 프로필은 별도 테스트가 필요하다.
 - 요청 로그에는 요청 ID, 메서드, 경로 패턴, 상태, 소요 시간, 전파된 예외 타입을 남긴다. 작업 로그는 작업 번호·단계·시도·처리 결과·소요 시간을 남긴다. 상담 본문과 URL 쿼리는 기록하지 않는다.
-- 대응 테스트의 컴파일 결과에서 업무 객체 호출을 확인하고 명백한 상수 assertion을 차단한다. 미호출 도우미 내부의 호출이나 assertion의 의미까지 증명하지는 않는다.
+- JUnit 테스트에서 같은 클래스의 도우미와 람다를 따라가며 업무 객체 호출을 확인하고 상수끼리의 비교를 차단한다. 정적 호출 경로가 실행 중 실제로 선택되는지, 결과를 올바르게 검증하는지는 별도로 확인한다.
 - PR 요약과 build/reports/harness/policy.md에 검사 관련 변경 파일과 규칙 ID 증감, 검사 한도 변경 줄을 표시한다. 변경 의도와 완화 여부는 사람이 판정한다.
 - [에이전트 구현 벤치마크](docs/agent-benchmark.md)는 실제 작업 기록을 회귀 검사 결과와 구분해 집계한다.
 
@@ -323,11 +323,11 @@ flowchart TB
 ```mermaid
 flowchart LR
   source["격리된 복사본"] --> original["기존 코드·구조·빌드·DB 127건"]
-  source --> added["추가 10건<br/>직접 I/O 6 · 테스트 2 · 문서 2"]
+  source --> added["추가 13건<br/>직접 I/O 7 · 테스트 4 · 문서 2"]
   source --> example["예제 변경 3건<br/>트랜잭션 · 건수 상한 · 문법 오류"]
   example --> hook["Stop 훅 실행<br/>exampleFastCheck"]
   hook --> proof["종료 코드 2 · 실패 보고서<br/>EX-001 ~ EX-003 진단"]
-  original & added & proof --> match["규칙 목록 대조<br/>140개 ID 일치"]
+  original & added & proof --> match["규칙 목록 대조<br/>143개 ID 일치"]
   style match fill:#D1FAE5,stroke:#059669,color:#064E3B
 ```
 
@@ -335,8 +335,8 @@ flowchart LR
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|
-| `rules` | 72 | 상수끼리의 비교, 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
-| `architecture` | 49 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
+| `rules` | 73 | 상수끼리의 비교, 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
+| `architecture` | 51 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
 | `build` | 11 | 잘못된 모듈 의존성, 커밋 후 Stop 훅이 놓친 문서 오류 |
 | `example` | 3 | 초안 트랜잭션, 101건만 거절하는 조건, 예제 문법 오류를 놓치는 Stop 훅 |
 | `db` | 5 | 시간 정밀도 오류, 실수형 원화 금액, 잘못된 DDL 설정 |
@@ -351,7 +351,7 @@ CI와 로컬 회귀 검사에서 Gradle 빌드 로직과 Java 컴파일은 캐�
 최초 실행에는 의존성 다운로드와 빌드 준비가 필요하다.
 Git과 Docker가 필요하다. 회귀 검사는 임시 복사본에만 위반 코드를 쓰고 원복한다.
 
-- `config/regression/`에 초기 80건, 리뷰 13건, 이름과 시작점 규칙 34건, 예제 회귀 3건, 우회 방지 10건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
+- `config/regression/`에 초기 80건, 리뷰 13건, 이름과 시작점 규칙 34건, 예제 회귀 3건, 우회 방지 13건의 변경 내용과 기대 위치를 둔다. 소스 검사와 Checkstyle은 묶어서 실행하고 진단을 개별 대조한다.
 - Java 러너는 각 그룹의 ID를 카탈로그와 대조한다.
 - 새 사례에는 고유한 식별자와 기대 진단을 지정하고 해당 묶음의 기대 개수도 갱신한다.
 - 예상과 다른 오류, 차단 누락, 중복 사례, 개수 불일치는 모두 작업 실패로 처리한다.

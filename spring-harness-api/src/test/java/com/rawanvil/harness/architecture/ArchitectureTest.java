@@ -36,18 +36,30 @@ class ArchitectureTest {
             types.forEach(this::inspect);
             return;
         }
+        verifyExampleLayers(types);
+        verifyDependencies(types);
+        types.forEach(this::inspect);
+        relationships(types);
+    }
+
+    private void verifyExampleLayers(com.tngtech.archunit.core.domain.JavaClasses types) {
+        if (getClass().getResource("/harness-example.marker") == null) {
+            return;
+        }
         var layers = Set.of(".presentation", ".application.command", ".application.query", ".domain", ".infra");
         for (String layer : layers) {
             assertTrue(types.stream().anyMatch(t -> t.getPackageName().endsWith(layer)), "Check classpath: " + layer);
         }
+    }
+
+    private void verifyDependencies(com.tngtech.archunit.core.domain.JavaClasses types) {
         noClasses().that().resideInAPackage("..domain..").should().dependOnClassesThat()
                 .resideInAnyPackage("..application..", "org.springframework..", "jakarta.persistence..", "..infra..")
-                .because("keep the domain independent").check(types);
+                .because("keep the domain independent").allowEmptyShould(true).check(types);
         noClasses().that().resideInAPackage("..application..").should().dependOnClassesThat()
-                .resideInAnyPackage("..infra..", "..presentation..").because("inject a port").check(types);
+                .resideInAnyPackage("..infra..", "..presentation..").because("inject a port")
+                .allowEmptyShould(true).check(types);
         slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().check(types);
-        types.forEach(this::inspect);
-        relationships(types);
     }
 
     private void inspect(JavaClass type) {
@@ -59,7 +71,7 @@ class ArchitectureTest {
                     "Expose one UseCase method: " + name);
         }
         type.getDirectDependenciesFromSelf().forEach(this::dependency);
-        type.getMethodReferencesFromSelf().forEach(ref -> checkReference(type, ref.getTargetOwner()));
+        type.getMethodReferencesFromSelf().forEach(this::checkReference);
         type.getMethodCallsFromSelf().forEach(this::call);
         type.getMethods().forEach(this::method);
         type.getFields().forEach(field -> field.getAnnotations().forEach(a ->
@@ -161,9 +173,13 @@ class ArchitectureTest {
         return type.getSimpleName().replaceFirst("(UseCase|Command|Query|Request|View|Response)$", "");
     }
 
-    private void checkReference(JavaClass from, JavaClass to) {
+    private void checkReference(com.tngtech.archunit.core.domain.JavaMethodReference ref) {
+        var from = ref.getOriginOwner();
+        var to = ref.getTargetOwner();
         if (to.getName().endsWith("UseCase") && from.getName().endsWith("UseCase")) {
-            assertFalse(feature(from).equals(feature(to)), "Do not delegate to another UseCase via reference");
+            assertFalse(illegalDelegation(from, to,
+                    ref.getTarget().resolveMember().map(this::isPrivate).orElse(false)),
+                    "Do not delegate to another UseCase via reference");
         }
     }
 
@@ -234,11 +250,18 @@ class ArchitectureTest {
         checkPresentation(dependency);
     }
 
+    private boolean protectedLayer(String origin) {
+        return origin.matches(".+[.](presentation|command|query|worker|batch|domain)");
+    }
+
     private void rejectDirectIO(Dependency dependency, String target) {
         var origin = dependency.getOriginClass().getPackageName();
-        if (!origin.matches(".+[.](presentation|command|query|worker|batch|domain)")) {
+        if (!protectedLayer(origin)) {
             return;
         }
+        assertFalse(dependency.getTargetClass().getName().matches(
+                "java[.]net[.](.*URLConnection|.*Socket)|java[.]nio[.]channels[.].*SocketChannel"),
+                "Move direct I/O behind an infra port: " + dependency);
         var blocked = Set.of("java.sql", "javax.sql", "java.net.http", "org.springframework.jdbc",
                 "org.springframework.web.client", "org.springframework.web.reactive.function.client",
                 "org.springframework.data", "org.springframework.orm", "org.springframework.kafka",
@@ -287,9 +310,18 @@ class ArchitectureTest {
         if (call.getTargetOwner().getName().equals("java.time.Clock")) {
             checkClock(call);
         }
+        checkUrl(call);
         checkUseCases(call);
         checkTransport(call);
         checkTime(call);
+    }
+
+    private void checkUrl(JavaMethodCall call) {
+        if (protectedLayer(call.getOriginOwner().getPackageName())
+                && call.getTargetOwner().getName().equals("java.net.URL")) {
+            assertFalse(Set.of("openConnection", "openStream", "getContent").contains(call.getTarget().getName()),
+                    "Move direct I/O behind an infra port: " + call);
+        }
     }
 
     private void checkTime(JavaMethodCall call) {
@@ -309,19 +341,21 @@ class ArchitectureTest {
         var from = call.getOriginOwner();
         var to = call.getTargetOwner();
         if (from.getName().endsWith("UseCase") && to.getName().endsWith("UseCase")) {
-            assertFalse(illegalDelegation(call), "Move shared logic into the domain: " + call);
+            assertFalse(illegalDelegation(from, to,
+                    call.getTarget().resolveMember().map(this::isPrivate).orElse(false)),
+                    "Move shared logic into the domain: " + call);
         }
     }
 
-    private boolean illegalDelegation(JavaMethodCall call) {
-        var from = call.getOriginOwner();
-        var to = call.getTargetOwner();
-        if (!from.equals(to)) {
-            return feature(from).equals(feature(to));
+    private boolean isPrivate(JavaMethod method) {
+        return method.getModifiers().contains(com.tngtech.archunit.core.domain.JavaModifier.PRIVATE);
+    }
+
+    private boolean illegalDelegation(JavaClass from, JavaClass to, boolean privateMethod) {
+        if (from.equals(to)) {
+            return !privateMethod;
         }
-        return call.getTarget().resolveMember()
-                .filter(m -> m.getModifiers().contains(com.tngtech.archunit.core.domain.JavaModifier.PRIVATE))
-                .isEmpty();
+        return feature(from).equals(feature(to));
     }
 
     private void checkTransport(JavaMethodCall call) {

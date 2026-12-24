@@ -139,3 +139,6 @@ ARCH-049	test misses target	verifyTestExecution	Exercise the target in	fastCheck
 RULE-072	constant assertion	sourcesCheck	Assert an observed result	fastCheck	상수가 아니라 실제 실행 결과를 검증하세요.
 BUILD-010	committed plain reference	Stop	wrap Java reference in backticks	cleanStop	관련 코드를 백틱으로 감싸세요.
 BUILD-011	wrong feature reference	Stop	missing Java declaration: PartnerController	cleanStop	같은 업무의 선언을 참조하세요.
+ARCH-050	URL stream IO	ArchitectureTest	Move direct I/O behind an infra port	fastCheck	URL 네트워크 호출은 infra 구현체로 옮기세요.
+ARCH-051	unreachable test helper	verifyTestExecution	Exercise the target in	fastCheck	실제 JUnit 테스트에서 도달하는 경로로 대상을 호출하세요.
+RULE-073	constant arithmetic assertion	sourcesCheck	Assert an observed result	fastCheck	상수식 대신 실제 실행 결과를 검증하세요.

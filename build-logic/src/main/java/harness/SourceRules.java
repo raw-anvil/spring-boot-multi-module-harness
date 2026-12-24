@@ -82,16 +82,27 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         scan(unit, null);
     }
 
+    private boolean constant(Tree value) {
+        return switch (value) {
+            case LiteralTree literal -> true;
+            case com.sun.source.tree.ParenthesizedTree p -> constant(p.getExpression());
+            case com.sun.source.tree.BinaryTree b -> constant(b.getLeftOperand()) && constant(b.getRightOperand());
+            case com.sun.source.tree.UnaryTree u -> constant(u.getExpression());
+            case com.sun.source.tree.TypeCastTree c -> constant(c.getExpression());
+            default -> false;
+        };
+    }
+
     private void checkAssertion(MethodInvocationTree call) {
         var method = call.getMethodSelect().toString().replaceFirst(".*[.]", "");
         var args = call.getArguments();
         if (args.isEmpty()) return;
-        if (method.matches("assert(True|False|Null|NotNull)") && args.getFirst() instanceof LiteralTree)
+        if (method.matches("assert(True|False|Null|NotNull)") && constant(args.getFirst()))
             fail(call, "Assert an observed result instead of a constant.");
         if (!method.matches("assert(Equals|NotEquals|Same|NotSame|ArrayEquals)") || args.size() < 2) return;
         var left = args.getFirst();
         var right = args.get(1);
-        if ((left instanceof LiteralTree && right instanceof LiteralTree)
+        if ((constant(left) && constant(right))
                 || (left instanceof IdentifierTree && left.toString().equals(right.toString())))
             fail(call, "Assert an observed result instead of a constant.");
     }

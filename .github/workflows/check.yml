@@ -23,9 +23,9 @@ jobs:
           - name: Regression db (5)
             suite: regressionTest db
             mysql: true
-          - name: Regression rules (72)
+          - name: Regression rules (73)
             suite: regressionTest rules
-          - name: Regression architecture (49)
+          - name: Regression architecture (51)
             suite: regressionTest architecture
           - name: Regression build (11)
             suite: regressionTest build
