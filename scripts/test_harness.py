@@ -108,6 +108,7 @@ class Contracts(unittest.TestCase):
                     boundary.unlink()
                     stop(0)
                     self.assertFalse(report.exists())
+                    self.check_docs(root, report, stop)
             for name in (
                 "migration.sql",
                 "settings.yml",
@@ -129,6 +130,51 @@ class Contracts(unittest.TestCase):
                     file.unlink()
                 else:
                     file.write_bytes(original)
+
+    def check_docs(self, root, report, stop):
+        doc = root / "docs/domain/partner.md"
+        page = doc.read_text()
+        agents = root / "AGENTS.md"
+        guide = agents.read_text()
+        agents.write_text(guide + "\n[broken](missing.md)\n")
+        doc.write_text(
+            page + "\n관련 코드는 `AbsentType`, `Partner.roundTrip`이다.\n\n[missing](../absent.md#section)\n"
+        )
+        errors = stop(2)
+        self.assertEqual("docsCheck", json.loads(report.read_text())["task"])
+        for missing in (
+            "AGENTS.md",
+            "missing.md",
+            "docs/domain/partner.md",
+            "../absent.md",
+            "AbsentType",
+            "Partner.roundTrip",
+        ):
+            self.assertIn(missing, errors)
+        agents.write_text(guide)
+        doc.write_text(page + "\n[ok](../../AGENTS.md#top) [web](https://example.org) `[text](missing)`\n")
+        stop(0)
+        doc.write_text(page)
+        domain = next(root.glob("*-domain/src/main/**/Partner.java"))
+        code = domain.read_text()
+        reminder = "업무 규칙이 바뀌었으면 docs/domain/partner.md를 고치고, 아니면 고치지 않은 이유를 답변에 적으세요."
+        domain.write_text(code + "\n")
+        self.assertEqual(1, stop(2).count(reminder))
+        self.assertTrue(json.loads(report.read_text())["passed"])
+        stop(0, True)
+        domain.write_text(code + "// FIXME\n")
+        agents.write_text(guide + "\n[bad](missing-with-code.md)\n")
+        combined = stop(2)
+        self.assertEqual("fastCheck", json.loads(report.read_text())["task"])
+        agents.write_text(guide)
+        self.assertIn("missing-with-code.md", combined)
+        self.assertIn("WHY:", combined)
+        self.assertEqual(1, combined.count(reminder))
+        domain.write_text(code + "\n")
+        doc.write_text(page + "\n")
+        stop(0)
+        domain.write_text(code)
+        doc.write_text(page)
 
 
 if __name__ == "__main__":

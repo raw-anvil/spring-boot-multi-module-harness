@@ -15,7 +15,11 @@
 5. 업무 규칙을 바꾸면 docs/domain의 해당 문서도 같은 PR에서 현재 동작으로 갱신한다.
 6. 개발 중 `python3 scripts/check.py`를 실행한다. 완료 전 `./gradlew check`와 `./scripts/verify.sh`를 실행한다.
 
-검사 변경 시 `python3 scripts/test_harness.py`와 전체 검사 후 `python3 scripts/regression.py`로 임시 복사본에서 우회 사례를 재현한다.
+검사 변경 시 `python3 -m unittest discover -s scripts -v`와 전체 검사 후 `python3 scripts/regression.py`로 임시 복사본에서 우회 사례를 재현한다.
+
+## 문서 기준
+- 동작이 바뀌지 않는 리팩터링은 이름이나 경로가 바뀐 경우에만 문서를 고친다.
+- docs/domain의 업무 조건은 `조건 | 결과` 표로 쓴다.
 
 ## 판단이 필요한 규칙
 - 외부 API를 트랜잭션 안에서 호출하지 않는다. 조회나 호출 실패를 빈 결과로 바꾸지 않는다.

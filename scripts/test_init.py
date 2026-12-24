@@ -51,7 +51,7 @@ class TemplateTest(unittest.TestCase):
         self.assertFalse(self.git("ls-files", "spring-harness-*"))
         for path in self.git("ls-files").splitlines():
             data = (self.root / path).read_bytes()
-            for token in (b"spring-harness", b"com.rawanvil.harness", b"@raw-anvil"):
+            for token in (b"spring-harness", b"com.rawanvil.harness", b"com/rawanvil/harness", b"@raw-anvil"):
                 self.assertNotIn(token, data, path)
 
     def test_invalid_input_and_local_changes(self):

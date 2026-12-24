@@ -40,7 +40,11 @@ def enqueue(task, files, diagnostic, confirm):
 def prepare_arch(root, directory, files):
     sources = directory / "src"
     sources.mkdir()
-    originals = {p.resolve(): p.read_text() for p in root.glob("*/src/main/java/**/*.java")}
+    originals = {
+        p.resolve(): p.read_text()
+        for role in ("api", "application", "domain", "storage-db")
+        for p in (root / f"spring-harness-{role}/src/main/java").rglob("*.java")
+    }
     originals.update({p.resolve(): body for p, body in files.items()})
     for source, body in originals.items():
         package = re.search(r"package ([\w.]+);", body)[1]

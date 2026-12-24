@@ -1,5 +1,15 @@
-plugins { base }
+plugins {
+    base
+    id("harness.java") apply false
+}
+
+val docsCheck = tasks.register("docsCheck") {
+    val sources = subprojects.map { it.fileTree("src") { include("*/java/**/*.java") } }
+    doLast { harness.DocumentRules.verify(projectDir, sources.flatMap { it.files }.toSet()) }
+}
+
 val fastCheck = tasks.register("fastCheck") {
+    dependsOn(docsCheck)
     dependsOn(subprojects.map { "${it.path}:fastCheck" })
 }
 tasks.check { dependsOn(fastCheck, subprojects.map { "${it.path}:check" }) }
