@@ -5,7 +5,7 @@
 Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 Spring 멀티모듈 템플릿이다.
 네 모듈은 업무 API와 업무 테이블 없이 시작한다. [Partner와 외부 연동 예제](example/README.md)는 임시 프로젝트에서만 실행한다.
 
-[검사 흐름](#검사-흐름) · [MySQL 작업 큐](#mysql-작업-큐와-transactional-outbox) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
+[검사 흐름](#검사-흐름) · [코드 제한](#코드-제한) · [업무 검증](#실행과-행동-검증) · [MySQL 작업 큐](#mysql-작업-큐와-transactional-outbox) · [공유 캐시](#main-공유-캐시) · [로컬 실행](#로컬-실행) · [빌드 구조](#build-logic-적용-흐름) · [작업 지침](AGENTS.md)
 
 <!-- template:start -->
 [**이 템플릿으로 저장소 만들기 →**](https://github.com/new?template_name=spring-boot-multi-module-harness&template_owner=raw-anvil) · [초기화 방법](#새-프로젝트-시작) · [벤치마크](#벤치마크)
@@ -166,44 +166,45 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/pull/19)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.30초**, **전체 CI는 1분 52초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-boot-multi-module-harness/blob/fdf74213ebb0f09f2887948688b218ff8169264b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
+[PR #22](https://github.com/raw-anvil/spring-boot-multi-module-harness/pull/22)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.74초**, **전체 CI는 1분 48초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-boot-multi-module-harness/blob/e6dcb4c9ebc5034ee5506b09102516b97ba3b55b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
 
 ### 로컬 회귀 검사
 
-Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다.
+Apple M4 Pro와 JDK 25에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다.
 
 | 실행 조건 | 측정값 | 15초 목표 |
 |---|---:|---|
-| 빌드 로직 변경 직후 | 22.55초 | 초과 |
-| 캐시 준비 후 연속 3회 | 14.15초 · 13.30초 · 12.80초 | 모두 충족 |
+| 최종 커밋 첫 측정 | 33.94초 | 초과 |
+| 캐시 준비 후 연속 3회 | 13.74초 · 12.76초 · 14.74초 | 모두 충족 |
 
-회귀 검사 전용 Gradle 데몬에 최대 1 GiB 힙과 병렬 GC를 적용하고, 실행 후 삭제하는 임시 프로젝트의 파일 감시를 껐다. 같은 143건을 실행한 최적화 전 3회의 중앙값은 15.38초였다. 캐시 준비 후 중앙값은 약 13.5% 줄었다.
+이전 PR #19의 캐시 준비 후 중앙값은 13.30초였다. 이번 측정에서는 새 한도의 경계값을 검사했다. 앱 재시작과 장애 주입을 실행하는 `exampleVerify`는 로컬 회귀 시간에서 제외하고 전체 CI에 포함했다.
 
 ### GitHub Actions 전체 CI
 
-| 실행 | Gradle 캐시 적중 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
+| 실행 | Gradle 캐시 복원 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
 |---|---:|---:|---:|---:|
-| [PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | **1분 52초** |
+| [PR #22](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51602170060) | 11/11 | 143/143 | 6/6 | **1분 48초** |
+| [PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | 1분 52초 |
 
 전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 대기를 포함한다. 아래 11개 작업은 병렬로 실행하며, 확장 경계 6건은 회귀 143건과 별도로 검증한다.
 
 <details>
-<summary>병렬 작업 11개와 최종 검사별 소요 시간</summary>
+<summary>PR #22 병렬 작업 11개와 최종 검사별 소요 시간</summary>
 
 | GitHub Actions 작업 | 소요 시간 |
 |---|---:|
-| Regression build (11) | 76초 |
-| Build and integration tests | 80초 |
-| Template and contracts | 61초 |
-| Example API and MySQL | 62초 |
-| Claude Stop | 89초 |
-| Codex Stop | 80초 |
-| Regression architecture (51) | 54초 |
-| Regression example (3) | 63초 |
-| Example checks and integration | 86초 |
-| Regression db (5) | 54초 |
-| Regression rules (73) | 48초 |
-| check | 3초 |
+| Regression build (11) | 78초 |
+| Build and integration tests | 64초 |
+| Template and contracts | 84초 |
+| Example API and MySQL | 79초 |
+| Claude Stop | 90초 |
+| Codex Stop | 82초 |
+| Regression architecture (51) | 69초 |
+| Regression example (3) | 89초 |
+| Example checks and integration | 76초 |
+| Regression db (5) | 61초 |
+| Regression rules (73) | 58초 |
+| check | 4초 |
 
 </details>
 
@@ -227,12 +228,24 @@ JDK 25, Docker, Git, Bash를 준비한다.
 
 [업무 검증 가이드](docs/testing/README.md)에서 기능에 맞는 시나리오를 선택한다. 정상 요청은 `app.verify`로 결과를 비교하고 오류 요청은 `app.expect`로 보낸다. 쓰기는 DB 상태를 함께 확인한다. 예제는 쓰기 실패, 롤백, 동일 작업의 동시 실행, 재시작 뒤 조회까지 검증한다.
 
-운영 메서드는 실행문 10개와 중첩 2단계, 테스트는 실행문 25개와 중첩 3단계까지 허용한다. 순환 복잡도는 5, 메서드 인자는 4개까지다. Optional은 반환값과 지역 변수로 사용할 수 있다.
-
 첫 업무는 루트 네 모듈의 동일한 업무 패키지에 작성한다. 첫 Flyway 마이그레이션은 `spring-harness-storage-db/src/main/resources/db/migration/V1__<설명>.sql`부터 시작한다. HTTP와 저장 검증은 `verifyApp`이 불러오는 `build-logic/src/main/java/harness/ops/Requests.java`에 추가한다.
 
 직접 실행할 때는 로컬 DB의 `DB_URL`, `DB_USER`, `DB_PASSWORD`를 설정하고 `./gradlew :spring-harness-api:bootRun`을 실행한다.
 MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지원 버전을 별도로 검토한다.
+
+## 코드 제한
+
+하나의 작업을 읽기 쉬운 길이로 유지하면서 검증과 저장 흐름을 한 메서드에서 따라갈 수 있도록 한도를 조정했다. 모듈 의존 방향과 업무 간 접근 규칙은 유지한다.
+
+| 검사 | 이전 | 현재 |
+|---|---:|---:|
+| 실행문 수 · 운영 / 테스트 | 5 / 15 | **10 / 25** |
+| 제어문 중첩 · 운영 / 테스트 | 1 / 1 | **2 / 3** |
+| 메서드 순환 복잡도 | 3 | **5** |
+| 메서드 인자 수 | 3 | **4** |
+| `Optional` 허용 위치 | 반환값 | **반환값과 지역 변수** |
+
+생성자에는 메서드 인자 제한을 적용하지 않는다. 주입받는 의존성은 최대 4개다. Controller의 분기 금지와 `Optional` 필드·파라미터 금지도 유지한다.
 
 ## Codex와 Claude Code
 
@@ -246,17 +259,47 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 
 ## 실행과 행동 검증
 
+**정상 요청은 응답 내용까지 확인해야 API 검증에 포함된다.** `app.verify`에 업무별 성공 조건을 작성한다. 예를 들어 등록 시 응답의 ID로 DB를 조회하고 저장값을 입력과 비교한다. 어떤 값이 올바른지는 기능별로 정의한다.
+
+```mermaid
+flowchart TB
+  app["verifyApp · 서버와 MySQL 기동"] --> routes["Spring MVC 등록 목록"]
+  app --> calls["Requests.java · 실제 HTTP 호출"]
+  calls --> logs["요청 ID로 상태와 로그 대조"]
+  logs --> verify{"2xx와 결과 조건을<br/>모두 확인했나?"}
+  verify -->|예| covered["검증한 메서드 · 경로 · 핸들러"]
+  verify -->|오류 응답 또는 상태만 확인| extra["보조 호출 · 범위에서 제외"]
+  verify -->|조건 불일치| fail["즉시 실패"]
+  routes & covered --> compare{"누락된 핸들러가 있나?"}
+  compare -->|없음| ok["API 범위 검사 통과"]
+  compare -->|있음| missing["API-001 · 누락 목록"]
+  classDef pass fill:#D1FAE5,stroke:#059669,color:#064E3B
+  classDef error fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+  class covered,ok pass
+  class fail,missing error
+```
+
+### 장애가 발생하면 무엇을 확인하나
+
+`./gradlew exampleVerify`는 임시 프로젝트에서 두 시나리오를 실행한다. 기본 네 모듈에는 예제 테이블이나 API를 추가하지 않는다.
+
 ```mermaid
 flowchart LR
-  app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록<br/>HTTP 메서드 · 경로 패턴 · 핸들러"]
-  app --> requests["Requests.java의 HTTP 시나리오"]
-  requests --> logs["요청 ID로 응답과 로그 연결"]
-  routes & logs --> compare{"경로별 2xx 응답과<br/>결과를 검증했나?"}
-  compare -->|예| ok["API 범위 검사 통과"]
-  compare -->|아니요| missing["API-001 · 누락 핸들러 표시"]
-  style ok fill:#D1FAE5,stroke:#059669,color:#064E3B
-  style missing fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+  subgraph http["Partner API"]
+    A["잘못된 요청과<br/>INSERT 장애"] --> B["DB 변경 없음"]
+    B --> C["정상 등록 · 조회"]
+    C --> D["서버 재시작 후<br/>같은 값 조회"]
+  end
+  subgraph db["MySQL 트랜잭션"]
+    E["두 번째 쓰기 실패"] --> F["첫 쓰기도 롤백"]
+    F --> G["같은 키로 4개 동시 실행"]
+    G --> H["추가 재시도 후에도<br/>반영은 한 번"]
+  end
+  style D fill:#D1FAE5,stroke:#059669,color:#064E3B
+  style H fill:#D1FAE5,stroke:#059669,color:#064E3B
 ```
+
+[HTTP 예제](example/build-logic/src/main/java/harness/ops/Requests.java)와 [트랜잭션 예제](example/build-logic/src/main/java/harness/ops/ScenarioProof.java)는 [공용 도구](build-logic/src/main/java/harness/ops/Scenarios.java)를 사용한다. 새 기능에서는 [업무 검증 가이드](docs/testing/README.md)에 따라 필요한 실패 조건을 선택한다.
 
 - `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴, HTTP 메서드와 핸들러 메서드를 수집한다. Requests의 결과 검증을 통과한 2xx 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 핸들러 내부의 조건 분기나 다른 프로필은 별도 테스트가 필요하다.
 - 요청 로그에는 요청 ID, 메서드, 경로 패턴, 상태, 소요 시간, 전파된 예외 타입을 남긴다. 작업 로그는 작업 번호·단계·시도·처리 결과·소요 시간을 남긴다. 상담 본문과 URL 쿼리는 기록하지 않는다.
@@ -286,7 +329,7 @@ flowchart LR
 
 ## 규칙 관리와 진단
 
-[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](config/regression/fixtures/PartnerBoundaryEntity.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
+[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [허용 사례](config/regression/fixtures/allowed/)와 [위반 사례](config/regression/rules.json)를 함께 검사한다. 예를 들어 운영 메서드의 실행문 10개는 통과하고 11개는 RULE-002로 실패해야 한다.
 
 `./gradlew catalogCheck -PbaseCommit=HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
 
