@@ -12,9 +12,14 @@ jobs:
             command: check prCheck verifyApp
             save: true
             mysql: true
-          - name: Example integration and API
+          - name: Example checks and integration
             suite: example
             mysql: true
+          - name: Example API and MySQL
+            suite: exampleVerify
+            mysql: true
+          - name: Regression example (3)
+            suite: regressionTest example
           - name: Regression db (5)
             suite: regressionTest db
             mysql: true

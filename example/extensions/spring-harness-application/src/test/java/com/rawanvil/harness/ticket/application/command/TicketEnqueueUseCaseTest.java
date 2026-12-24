@@ -26,10 +26,18 @@ class TicketEnqueueUseCaseTest implements TicketQueue {
     }
 
     @Test
-    void rejectsBeforePublishing() {
+    void rejectsEveryOversizedBatch() {
+        for (int size = 101; size <= 1000; size++) {
+            rejectsBeforePublishing(size);
+        }
+        rejectsBeforePublishing(10000);
+    }
+
+    private void rejectsBeforePublishing(int size) {
         var enqueue = new TicketEnqueueUseCase(this);
-        var ids = Collections.nCopies(101, "T1");
-        assertThrows(IllegalArgumentException.class, () -> enqueue.execute(new TicketEnqueueCommand(ids)));
+        var ids = Collections.nCopies(size, "T1");
+        assertThrows(IllegalArgumentException.class, () -> enqueue.execute(new TicketEnqueueCommand(ids)),
+                "Reject oversized batch before publishing, size=" + size);
         assertEquals(0, queue.size());
     }
 }

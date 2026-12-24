@@ -92,6 +92,7 @@ tasks.register("agentCheck") {
     val agent = harness.ops.Agent(workspace, providers.gradleProperty("stop").isPresent)
     if (agent.task().isNotEmpty()) {
         dependsOn(agent.task())
+        if (agent.includeExample()) dependsOn("exampleFastCheck")
         logging.addStandardOutputListener(agent::capture)
         logging.addStandardErrorListener(agent::capture)
         gradle.buildFinished { agent.finish(failure) }

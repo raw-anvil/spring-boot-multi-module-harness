@@ -7,7 +7,7 @@ import static harness.ops.Workspace.*;
 public final class Catalog {
     static final String DIRECTORY = "config/regression/";
     static final String FILE = "config/rules.tsv";
-    static final Map<String,String> LANES = Map.of("architecture","ARCH","db","DB","rules","RULE","build","BUILD");
+    static final Map<String,String> LANES = Map.of("architecture","ARCH","db","DB","rules","RULE","build","BUILD","example","EX");
     record Rule(String id, String label, String check, String diagnostic, String valid, String fix) {}
     final Map<String,Rule> rules;
 
@@ -55,10 +55,10 @@ public final class Catalog {
         var expected = (Map<?,?>) w.json(DIRECTORY + "expected.json");
         require(expected.keySet().equals(LANES.keySet()), "Regression lane mismatch");
         var labels = new HashMap<String,String>();
-        int[] counts = new int[3];
+        int[] counts = new int[4];
         for (var lane : LANES.keySet()) {
             var groups = (List<?>) expected.get(lane);
-            require(groups.size() == 3, "Expected original, review and naming cases");
+            require(groups.size() == counts.length, "Restore all regression groups");
             for (int i = 0; i < counts.length; i++) {
                 for (var label : (List<?>) groups.get(i)) {
                     require(labels.put(label.toString(), LANES.get(lane)) == null, "Duplicate case " + label);
@@ -66,11 +66,12 @@ public final class Catalog {
                 }
             }
         }
-        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && rows.size() == 127, "Restore all 80 + 13 + 34 cases");
+        require(counts[0] == 80 && counts[1] == 13 && counts[2] == 34 && counts[3] == 3 && rows.size() == 130,
+                "Restore all 80 + 13 + 34 + 3 cases");
         for (var rule : rows.values()) {
             var prefix = labels.remove(rule.label);
             require(prefix != null && rule.id.matches(prefix + "-[0-9]{3}"), "Wrong case or lane " + rule.id);
-            String valid = rule.label.equals("hook") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
+            String valid = prefix.equals("EX") ? "exampleFastCheck" : rule.label.equals("hook") ? "cleanStop" : prefix.equals("DB") ? "schemaContract" : "fastCheck";
             require(valid.equals(rule.valid), "Restore positive control for " + rule.id);
         }
     }

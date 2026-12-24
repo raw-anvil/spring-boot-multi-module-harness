@@ -2,6 +2,7 @@ package com.rawanvil.harness.ticket.application.command;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import java.util.HashMap;
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +15,14 @@ class TicketDraftCreateUseCaseTest implements TicketQueue {
 
     public String take() {
         return tickets.remove();
+    }
+
+    @Test
+    void externalCallsStayOutsideTransactions() throws NoSuchMethodException {
+        var type = TicketDraftCreateUseCase.class;
+        var attributes = new org.springframework.transaction.annotation.AnnotationTransactionAttributeSource();
+        assertNull(attributes.getTransactionAttribute(type.getMethod("execute"), type),
+                "Keep draft creation outside transactions");
     }
 
     @Test

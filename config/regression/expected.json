@@ -9,6 +9,7 @@
     [
       "integer KRW"
     ],
+    [],
     []
   ],
   "architecture": [
@@ -59,7 +60,8 @@
       "controller client",
       "mismatched input",
       "mismatched request"
-    ]
+    ],
+    []
   ],
   "rules": [
     [
@@ -138,7 +140,8 @@
       "domain role",
       "infra port",
       "domain repository"
-    ]
+    ],
+    []
   ],
   "build": [
     [
@@ -154,6 +157,17 @@
       "Runtime boundary",
       "four operations"
     ],
+    [],
     []
+  ],
+  "example": [
+    [],
+    [],
+    [],
+    [
+      "draft transaction",
+      "oversized range",
+      "example stop"
+    ]
   ]
 }

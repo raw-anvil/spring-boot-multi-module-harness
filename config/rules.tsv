@@ -126,3 +126,6 @@ ARCH-039	empty Worker	ArchitectureTest	Entry requires one UseCase	fastCheck	시�
 ARCH-040	controller client	ArchitectureTest	Use a UseCase	fastCheck	Controller에서 Client에 직접 의존하지 마세요.
 ARCH-041	mismatched input	ArchitectureTest	Match UseCase input	fastCheck	UseCase와 입력 타입의 앞부분을 맞추세요.
 ARCH-042	mismatched request	ArchitectureTest	Match Request	fastCheck	Request와 호출하는 UseCase의 앞부분을 맞추세요.
+EX-001	draft transaction	test	Keep draft creation outside transactions	exampleFastCheck	큐와 외부 호출을 트랜잭션 밖에서 실행하세요.
+EX-002	oversized range	test	Reject oversized batch before publishing	exampleFastCheck	100건을 초과하는 모든 요청을 등록 전에 거절하세요.
+EX-003	example stop	exampleFastCheck	TicketEnqueueBatch.java:	exampleFastCheck	예제 배치의 구문 오류를 수정하세요.

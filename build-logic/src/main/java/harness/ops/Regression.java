@@ -25,13 +25,13 @@ public final class Regression {
             var tasks = new ArrayList<Callable<Void>>();
             for (var name : lanes) tasks.add(() -> {
                 long start = System.nanoTime();
-                source.temporary(true, w -> execute(w, name, lanes.size() > 1));
+                source.temporary(!name.equals("example"), w -> execute(w, name, lanes.size() > 1));
                 System.out.printf("%s: %.2fs%n",name,(System.nanoTime()-start)/1e9);
                 return null;
             });
             for (var future : pool.invokeAll(tasks)) future.get();
         }
-        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming = 127/127");
+        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example = 130/130");
     }
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
