@@ -2,15 +2,20 @@
 import os
 import re
 import batches
+import catalog
 import subprocess
 from pathlib import Path
 
 seen = set()
+contracts = catalog.cases()
 
 
 def record(label, rule, match, needle):
+    entry = catalog.contract(contracts, label, needle)
     if label in seen or not match:
-        raise RuntimeError(f"{label} ({rule}): duplicate or missing diagnostic {needle}")
+        raise RuntimeError(
+            f"[{entry['id']}] {label} ({rule}): duplicate or missing diagnostic {needle}. {entry['fix']}"
+        )
     seen.add(label)
     print(f"PASS {label}: {rule}", flush=True)
 
@@ -116,6 +121,8 @@ def run(label, rule, mutation, task, needle, files):
     if batches.enqueue(task, files, needle, confirm):
         return
     lines = exercise(task, files)
+    if label == "pmd" and not any("AvoidDeeplyNestedIfStmts" in line for line in lines):
+        raise RuntimeError("[RULE-034] Restore the PMD nested-if guard.")
     if not any(needle in line for line in lines):
         raise RuntimeError(f"{label}: {mutation} expected {needle}\n" + "\n".join(lines[-50:]))
     record(label, rule, True, needle)
@@ -450,7 +457,12 @@ def check_more():
         "11개 if",
         ":spring-harness-domain:pmdMain",
         "CognitiveComplexity",
-        add("Partner", "    void excessive() {\n" + "        if (name == null) { return; }\n" * 11 + "    }"),
+        add(
+            "Partner",
+            "    void excessive() {\n"
+            + "        if (name == null) { return; }\n" * 11
+            + "    }\n    void nested(boolean a, boolean b) { if (a) { if (b) { return; } } }",
+        ),
     )
     p = Path("settings.gradle.kts")
     Path("extra").mkdir(exist_ok=True)

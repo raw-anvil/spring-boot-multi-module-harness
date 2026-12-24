@@ -9,3 +9,5 @@
 /scripts/ @raw-anvil
 /.claude/ @raw-anvil
 /.github/ @raw-anvil
+
+/.codex/ @raw-anvil

@@ -12,3 +12,7 @@ spring:
       fail-on-unknown-properties: true
 server:
   address: 127.0.0.1
+logging:
+  structured:
+    format:
+      console: ecs

@@ -3,6 +3,7 @@ package com.rawanvil.harness;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import jakarta.persistence.EntityManagerFactory;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -10,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.SQLException;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -29,6 +31,7 @@ class PartnerApiIntegrationTest {
     static void start() {
         DB.start();
         app = launch("local");
+        statistics().setStatisticsEnabled(true);
         url = address(app);
     }
 
@@ -64,15 +67,23 @@ class PartnerApiIntegrationTest {
 
     @Test
     void roundTrip() throws IOException, InterruptedException, SQLException {
+        statistics().clear();
         var response = post(url, "{\"name\":\"Partner A\"}");
         assertEquals(201, response.statusCode(), response.body());
+        assertEquals(1, statistics().getPrepareStatementCount(), "POST /partners SQL budget");
         var json = JsonMapper.builder().build();
         var created = json.readTree(response.body());
         var id = UUID.fromString(created.get("id").asString());
+        statistics().clear();
         var found = get(id.toString());
         assertEquals(200, found.statusCode());
         assertEquals(created, json.readTree(found.body()));
+        assertEquals(1, statistics().getPrepareStatementCount(), "GET /partners/{id} SQL budget");
         assertStored(id);
+    }
+
+    private static org.hibernate.stat.Statistics statistics() {
+        return app.getBean(EntityManagerFactory.class).unwrap(SessionFactory.class).getStatistics();
     }
 
     private void assertStored(UUID id) throws SQLException {

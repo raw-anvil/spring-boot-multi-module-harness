@@ -8,6 +8,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.dont_write_bytecode = True
+import catalog
 import original_cases
 import batches
 import shutil
@@ -43,6 +44,7 @@ def run(folder):
     def probe(path, content, task, message):
         if not batches.owns(task):
             return
+        catalog.contract(original_cases.contracts, message, message)
         before = path.read_bytes() if path.exists() else None
         try:
 
@@ -175,13 +177,15 @@ def worker(report):
         with (folder / "gradle.properties").open("a") as props:
             props.write("\norg.gradle.workers.max=3\norg.gradle.caching=true\n")
         with (folder / "build-logic/src/main/kotlin/harness.java.gradle.kts").open("a") as plugin:
-            plugin.write("""
+            plugin.write(
+                """
 tasks.configureEach {
     if (this !is JavaCompile) {
         outputs.doNotCacheIf("Always execute regression verification") { true }
     }
 }
-""")
+"""
+            )
         review = run(folder)
         original = original_cases.verify(folder)
         report.write_text(json.dumps([sorted(original), sorted(review)]))
@@ -243,6 +247,9 @@ def main():
             actual = json.loads(report.read_text())
             if actual != expected[lane]:
                 raise RuntimeError(f"{lane} expected {expected[lane]}, got {actual}")
+            for label in sum(actual, []):
+                entry = original_cases.contracts[label]
+                print(f"VERIFIED [{entry['id']}] {entry['check']} / {label}")
 
         with ThreadPoolExecutor(max_workers=len(selected)) as pool:
             list(pool.map(execute, selected))

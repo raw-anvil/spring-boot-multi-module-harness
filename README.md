@@ -11,6 +11,25 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 등록은 `POST /partners`에 `{"name":"Sample"}`을 보내고 반환된 UUID를 `GET /partners/{id}`에 사용한다.
 권한 검증이 없는 로컬 예제를 외부에 공개하지 않는다.
 
+## Codex와 Claude Code
+
+공통 명령은 `python3 scripts/check.py`다. 카탈로그와 Gradle fastCheck를 실행하고 진단을 `build/reports/harness/check.json`에 저장한다. 동일한 메시지와 수정 방법에 해당하는 다른 사례 ID는 related에 표시한다. 원본 Gradle 오류도 유지한다.
+
+- [Codex](https://learn.chatgpt.com/docs/hooks)는 신뢰한 프로젝트의 `.codex/hooks.json`에서 Stop을 읽는다. 세션에서 훅을 검토하고 필요한 경우 승인한다.
+- [Claude Code](https://code.claude.com/docs/en/hooks)는 `.claude/settings.json`에서 같은 검사기로 연결된다.
+- 두 훅 모두 Git에 잡히는 변경 중 Markdown 외 파일이 있을 때 실행한다. 이미 커밋한 변경만 있으면 수동 명령이나 PR 검사를 사용한다.
+- 실패하면 종료 코드 2로 수정을 요청한다. 이미 연장된 턴에서는 반복을 막기 위해 통과한다. 이 경우에도 PR 검사는 모두 필수다.
+- `python3 scripts/test_harness.py -v`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
+
+## 규칙 관리와 진단
+
+[카탈로그](config/rules.tsv) 한 행은 회귀 사례 하나다. 한 규칙을 여러 사례가 검사할 수 있다. 정상 대조군은 검사별로 공유한다. 변경 전 실제 프로젝트의 fastCheck, 정상 스키마의 schemaContract, 두 Stop 훅의 cleanStop이다. [경계값 예제](scripts/fixtures/ValidBoundary.java)로 실행문 5개, 인자 3개, 복잡도 3, 스트림 연산 4개 등 허용되는 코드도 검사한다.
+
+`python3 scripts/catalog.py HEAD`로 기존 ID와 검사 연결을 비교한다. CI는 PR 대상 커밋을 기준으로 삭제와 진단 변경을 차단한다. 최초 등록 전에는 비교할 카탈로그가 없어 명단과 실행 결과로 검증한다. 새 규칙은 검사 구현, 정상 대조군, 위반 사례, 카탈로그, 명단과 건수 검증을 함께 갱신한다. Checkstyle과 PMD의 활성 검사 목록도 대조한다. 카탈로그와 CI 자체를 함께 바꾸는 변경에는 사람의 검토가 필요하다.
+
+HTTP 응답의 X-Request-ID를 ECS JSON 로그의 requestId와 대조한다. 통합 테스트는 등록과 조회의 Hibernate prepared statement 수를 각각 1개로 검증한다. 통계는 테스트 전용이며 같은 SessionFactory의 동시 요청을 합산하므로 격리된 환경에서 실행한다.
+`./scripts/verify.sh`가 실패하면 `build/reports/harness/verify-failure.json`과 표준 오류에서 실패 단계, HTTP 상태, 응답 크기, 행 수와 최근 로그 요약을 확인한다. 본문과 DB 비밀번호는 보고서에 저장하지 않는다.
+
 ## build-logic 적용 흐름
 
 `build-logic`은 Gradle이 빌드할 때 사용하는 별도 프로젝트다. 네 모듈의 `build.gradle.kts`가 각각 `id("harness.java")`를 선언한다. 서버 실행 파일에는 이 플러그인을 포함하지 않는다.

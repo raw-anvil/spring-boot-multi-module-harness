@@ -29,6 +29,10 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Compare immutable rule IDs and diagnostics with PR base
+        if: matrix.architecture
+        run: python3 scripts/catalog.py "${{ github.event.pull_request.base.sha }}"
       - name: Prefetch MySQL during Java and cache setup
         if: matrix.mysql
         run: nohup docker pull mysql:8.0.46 >"$RUNNER_TEMP/mysql-pull.log" 2>&1 </dev/null &
@@ -44,6 +48,11 @@ jobs:
       - name: Regression architecture (25)
         if: ${{ !cancelled() && matrix.architecture && steps.java.outcome == 'success' }}
         run: python3 scripts/regression.py --lane architecture
+      - name: Check Codex and Claude Stop hooks, diagnostics and positive controls
+        if: ${{ !cancelled() && matrix.architecture && steps.java.outcome == 'success' }}
+        env:
+          JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
+        run: python3 scripts/test_harness.py -v
 
   check:
     if: always()

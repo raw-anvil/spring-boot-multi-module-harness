@@ -16,6 +16,7 @@ dependencies {
     add(integration.implementationConfigurationName, platform(libs.bom))
     add(integration.implementationConfigurationName, libs.boot.test)
     add(integration.implementationConfigurationName, libs.containers)
+    add(integration.compileOnlyConfigurationName, "org.hibernate.orm:hibernate-core")
     add(integration.runtimeOnlyConfigurationName, "org.junit.platform:junit-platform-launcher")
 }
 configurations[integration.implementationConfigurationName].extendsFrom(configurations.implementation.get())

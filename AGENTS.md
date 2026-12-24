@@ -13,9 +13,9 @@
 3. 메서드 이름으로 의도를 설명한다. private 메서드가 늘면 다른 타입에 속하는 책임인지 검토한다.
 4. 새 API를 추가하면 scripts/verify.sh에 실제 호출과 결과 확인을 추가한다.
 5. 업무 규칙을 바꾸면 docs/domain의 해당 문서도 같은 PR에서 현재 동작으로 갱신한다.
-6. 개발 중 `./gradlew fastCheck`를 실행한다. 완료 전 `./gradlew check`와 `./scripts/verify.sh`를 실행한다.
+6. 개발 중 `python3 scripts/check.py`를 실행한다. 완료 전 `./gradlew check`와 `./scripts/verify.sh`를 실행한다.
 
-검사 변경 시 전체 검사 후 `python3 scripts/regression.py`로 임시 복사본에서 우회 사례를 재현한다.
+검사 변경 시 `python3 scripts/test_harness.py`와 전체 검사 후 `python3 scripts/regression.py`로 임시 복사본에서 우회 사례를 재현한다.
 
 ## 판단이 필요한 규칙
 - 외부 API를 트랜잭션 안에서 호출하지 않는다. 조회나 호출 실패를 빈 결과로 바꾸지 않는다.
