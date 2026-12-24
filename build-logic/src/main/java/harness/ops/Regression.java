@@ -31,7 +31,7 @@ public final class Regression {
             });
             for (var future : pool.invokeAll(tasks)) future.get();
         }
-        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example + 10 behavior = 140/140");
+        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example + 10 behavior + 3 review = 143/143");
     }
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
@@ -54,8 +54,10 @@ public final class Regression {
 
     private void execute(Workspace w, String name, boolean parallel) throws Exception {
         var env = environment(w,name,parallel);
-        Files.writeString(w.path("gradle.properties"), "\norg.gradle.workers.max=3\norg.gradle.caching=true\n",
-                StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        var settings = List.of("", "org.gradle.workers.max=3", "org.gradle.caching=true",
+                "org.gradle.vfs.watch=false",
+                "org.gradle.jvmargs=-Xmx1g -XX:ActiveProcessorCount=3 -XX:+UseParallelGC");
+        Files.write(w.path("gradle.properties"), settings, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         var seen = new HashSet<String>();
         try (var build = new FixtureBuild(w,env,installation,home)) {
             if (name.equals("build")) {

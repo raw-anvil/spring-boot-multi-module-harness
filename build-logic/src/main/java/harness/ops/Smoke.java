@@ -112,7 +112,7 @@ public final class Smoke {
             for (String key : List.of("@timestamp","log.level","error.type","requestId"))
                 if (event.get(key) instanceof String s && s.matches("[\\w.:+Z-]{1,128}")) item.put(key,s);
             if (event.get("message") instanceof String s && s.matches("HTTP [0-9]{3}")) item.put("message",s);
-            for (var key : List.of("route","method","durationMs","status","exceptionType"))
+            for (var key : List.of("route","method","handler","durationMs","status","exceptionType"))
                 if (event.containsKey(key)) item.put(key,String.valueOf(event.get(key)));
             events.add(item);
         }
@@ -163,7 +163,7 @@ public final class Smoke {
                 require(method.equals(e.get("method")) && e.containsKey("route")
                         && Integer.toString(status).equals(e.get("status"))
                         && Long.parseLong(e.getOrDefault("durationMs","-1")) >= 0,"Log method, route, status and durationMs");
-                observed.add(method+" "+e.get("route"));
+                observed.add(method+" "+e.get("route")+" -> "+e.get("handler"));
                 phase = "storage";
                 return response.body();
             }

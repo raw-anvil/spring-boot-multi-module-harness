@@ -431,5 +431,18 @@
     "checks": {
       "RULE-072": ""
     }
+  },
+  {
+    "task": ":spring-harness-application:sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/PartnerRegisterUseCaseTest.java",
+        "before": "assertEquals(1, saved.size());",
+        "after": "assertEquals(2, 1 + 1);"
+      }
+    ],
+    "checks": {
+      "RULE-073": ""
+    }
   }
 ]

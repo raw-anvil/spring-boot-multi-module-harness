@@ -17,6 +17,10 @@ public final class HarnessTest {
             var routes = Set.of("POST /partners","GET /partners/preview");
             rejects(() -> Smoke.requireCoverage(routes,Set.of("POST /partners","GET /partners/{id}")));
             Smoke.requireCoverage(routes,routes);
+            var get = "GET /partners/{id} -> PartnerController.find";
+            var preview = "GET /partners/{id} -> PartnerController.preview";
+            rejects(() -> Smoke.requireCoverage(Set.of(get,preview), Set.of(get)));
+            Smoke.requireCoverage(Set.of(get,preview),Set.of(get,preview));
             w.temporary(false, HookTest::changes);
             if (w.read("README.md").contains("<!-- template:start -->")) w.temporary(false, copy -> template(copy, installation));
             System.out.println("Catalog, diagnostics, domain reminders and template verified");

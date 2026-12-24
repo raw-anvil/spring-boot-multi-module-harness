@@ -11,6 +11,7 @@
     ],
     [],
     [],
+    [],
     []
   ],
   "architecture": [
@@ -71,6 +72,10 @@
       "worker direct IO",
       "domain direct IO",
       "test misses target"
+    ],
+    [
+      "URL stream IO",
+      "unreachable test helper"
     ]
   ],
   "rules": [
@@ -154,6 +159,9 @@
     [],
     [
       "constant assertion"
+    ],
+    [
+      "constant arithmetic assertion"
     ]
   ],
   "build": [
@@ -175,7 +183,8 @@
     [
       "committed plain reference",
       "wrong feature reference"
-    ]
+    ],
+    []
   ],
   "example": [
     [],
@@ -186,6 +195,7 @@
       "oversized range",
       "example stop"
     ],
+    [],
     []
   ]
 }

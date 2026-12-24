@@ -13,6 +13,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -39,10 +40,16 @@ public class Application {
     }
 
     private record Exchange(HttpServletRequest request, HttpServletResponse response, long started) {
+        private String handlerName() {
+            var handler = request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE);
+            return handler instanceof HandlerMethod method ? method.getMethod().toString() : "unmapped";
+        }
+
         void log(String failure) {
             var route = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
             var status = failure.isEmpty() ? response.getStatus() : 500;
             LoggerFactory.getLogger(Application.class).atInfo().addKeyValue("method", request.getMethod())
+                    .addKeyValue("handler", handlerName())
                     .addKeyValue("route", java.util.Objects.toString(route, "unmapped"))
                     .addKeyValue("durationMs", (System.nanoTime() - started) / 1_000_000)
                     .addKeyValue("exceptionType", failure).addKeyValue("status", status).log("HTTP {}", status);
@@ -70,18 +77,20 @@ public class Application {
         var routes = new TreeSet<String>();
         mapping.getHandlerMethods().forEach((info, handler) -> {
             if (handler.getBeanType().getPackageName().startsWith("com.rawanvil.harness.")) {
-                collect(routes, info);
+                collect(routes, info, handler);
             }
         });
         LoggerFactory.getLogger(Application.class).info("Harness endpoints {}", String.join("|", routes));
     }
 
-    private void collect(Set<String> routes, org.springframework.web.servlet.mvc.method.RequestMappingInfo info) {
+    private void collect(Set<String> routes, org.springframework.web.servlet.mvc.method.RequestMappingInfo info,
+            HandlerMethod handler) {
         var methods = info.getMethodsCondition().getMethods();
         if (methods.isEmpty()) {
             throw new IllegalArgumentException("Specify an HTTP method for " + info);
         }
-        info.getPatternValues().forEach(path -> methods.forEach(method -> routes.add(method.name() + " " + path)));
+        info.getPatternValues().forEach(path -> methods.forEach(method ->
+                routes.add(method.name() + " " + path + " -> " + handler.getMethod())));
     }
 
     private MDC.MDCCloseable requestContext(HttpServletResponse response) {
