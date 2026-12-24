@@ -31,7 +31,8 @@ final class Extensions {
             dependencies.append("    runtimeOnly(project(\":").append(name).append("\"))\n");
         }
         project.write("settings.gradle.kts", settings.toString());
-        project.write(API_BUILD, dependencies.append("}\n").toString());
+        project.write(API_BUILD, dependencies.append("}\n")
+                .append("tasks.named<Test>(\"integrationTest\") { maxParallelForks = 3 }\n").toString());
     }
 
     static void verify(Workspace project) throws Exception {

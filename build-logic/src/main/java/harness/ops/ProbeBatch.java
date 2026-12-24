@@ -10,14 +10,14 @@ final class ProbeBatch {
     private static final String REG = API + "/regression/";
     private final Workspace w;
     private final Catalog catalog;
-    private final Map<String,String> env;
+    private final FixtureBuild build;
     private final List<String> markers = new ArrayList<>();
     private boolean architecture;
 
-    ProbeBatch(Workspace w, Catalog catalog, Map<String,String> env) {
+    ProbeBatch(Workspace w, Catalog catalog, FixtureBuild build) {
         this.w=w;
         this.catalog=catalog;
-        this.env=env;
+        this.build=build;
     }
 
     boolean prepare(Mutation mutation) throws Exception {
@@ -82,7 +82,7 @@ final class ProbeBatch {
         }
         var task = architecture ? "test" : "integrationTest";
         var selector = architecture ? "*ArchitectureProbe" : "*PartnerApiIntegrationTest.isolated*";
-        var result = w.run(List.of("./gradlew",":"+API+":"+task,"--tests",selector,"--console=plain"),env,"");
+        var result = build.run(":"+API+":"+task,"--tests",selector);
         require(result.code()==0,result.output());
         for (var path : markers) require(Files.isRegularFile(w.path(path)), "Missing proof: " + path);
     }

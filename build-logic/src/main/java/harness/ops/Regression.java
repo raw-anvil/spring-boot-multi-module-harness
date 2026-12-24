@@ -63,7 +63,7 @@ public final class Regression {
                 var baseline = build.run("fastCheck");
                 require(baseline.code()==0,baseline.output());
             }
-            var batch = new ProbeBatch(w, catalog, env);
+            var batch = new ProbeBatch(w, catalog, build);
             for (var mutation : Mutation.load(w,name)) {
                 for (var id : mutation.checks().keySet())
                     require(catalog.rules.containsKey(id) && id.startsWith(Catalog.LANES.get(name)+"-") && seen.add(id),

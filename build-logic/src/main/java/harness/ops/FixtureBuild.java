@@ -23,13 +23,13 @@ final class FixtureBuild implements AutoCloseable {
                 .forProjectDirectory(project.root().toFile()).connect();
     }
 
-    Workspace.Result run(String task) {
+    Workspace.Result run(String... tasks) {
         var log = new ByteArrayOutputStream();
         var cancellation = GradleConnector.newCancellationTokenSource();
         var timeout = timer.schedule(cancellation::cancel,300,TimeUnit.SECONDS);
         int code = 0;
         try {
-            connection.newBuild().forTasks(task).withArguments("--console=plain","--continue")
+            connection.newBuild().forTasks(tasks).withArguments("--console=plain","--continue")
                     .setEnvironmentVariables(environment).setStandardOutput(log).setStandardError(log)
                     .withCancellationToken(cancellation.token()).run();
         } catch (BuildException failure) {

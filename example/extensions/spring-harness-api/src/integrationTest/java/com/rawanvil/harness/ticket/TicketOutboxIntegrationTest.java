@@ -45,6 +45,7 @@ class TicketOutboxIntegrationTest {
 
     @BeforeAll
     static void start() throws IOException {
+        DB.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
         DB.start();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/tickets/T1", e -> respond(e, 200, "refund"));
