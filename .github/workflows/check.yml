@@ -13,23 +13,23 @@ jobs:
             save: true
             mysql: true
           - name: Example integration and API
-            command: exampleCi
+            command: -p build-logic/ci exampleCi
             mysql: true
           - name: Regression db (5)
-            command: regressionTest -Plane=db
+            command: -p build-logic/ci regressionTest -Plane=db
             mysql: true
           - name: Regression rules (54)
-            command: regressionTest -Plane=rules
+            command: -p build-logic/ci regressionTest -Plane=rules
           - name: Regression architecture (25)
-            command: regressionTest -Plane=architecture
+            command: -p build-logic/ci regressionTest -Plane=architecture
           - name: Regression build (9)
-            command: regressionTest -Plane=build
+            command: -p build-logic/ci regressionTest -Plane=build
           - name: Codex Stop
-            command: harnessTest -Psuite=codex
+            command: -p build-logic/ci harnessTest -Psuite=codex
           - name: Claude Stop
-            command: harnessTest -Psuite=claude
+            command: -p build-logic/ci harnessTest -Psuite=claude
           - name: Template and contracts
-            command: harnessTest -Psuite=contracts
+            command: -p build-logic/ci harnessTest -Psuite=contracts
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
