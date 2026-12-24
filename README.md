@@ -17,7 +17,8 @@ Codex와 Claude Code가 같은 규칙으로 코드를 작성하고 검증하는 
 
 ```mermaid
 flowchart TB
-  hook["Codex · Claude Code<br/>Stop 훅"] --> agent["agentCheck -Pstop"]
+  hook["Codex · Claude Code<br/>Stop 훅"] --> diff["미커밋 파일 + 기준 커밋 이후 변경"]
+  diff --> agent["agentCheck -Pstop"]
   agent -->|예제 변경| sampleCheck["exampleFastCheck"]
   agent -->|루트 Markdown만 변경| docs["docsCheck"]
   agent -->|루트 코드 변경| fast["fastCheck"]
@@ -46,10 +47,10 @@ flowchart TB
   java --> smoke["예제 실행 · 1개<br/>verifyApp"]
   java --> regression["회귀 140건 · 5개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
-  app --> a["빌드 · PR 기준 비교<br/>HTTP · MySQL"]
+  app --> a["빌드 · 검사 정책 변경 요약<br/>API 매핑 대조 · MySQL"]
   sample --> b["통합 테스트<br/>확장 경계 6건"]
   smoke --> e["Partner API 호출<br/>MySQL 저장 확인"]
-  regression --> c["rules 71 · architecture 42<br/>build 9 · db 5 · example 3"]
+  regression --> c["rules 72 · architecture 49<br/>build 11 · db 5 · example 3"]
   tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
   a & b & e & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
@@ -66,7 +67,7 @@ flowchart TB
 
 기본 앱은 루트 Gradle 빌드로 검사한다. 나머지 10개 작업은 JDK 25로 [Verify.java](build-logic/src/main/java/harness/ops/Verify.java)를 실행한다. Gradle Wrapper가 준비한 배포판에서 Tooling API와 Groovy를 읽어 로컬과 같은 Java 검사기를 호출한다. 이렇게 하면 임시 프로젝트 준비 단계에서 루트 빌드를 한 번 더 실행할 필요가 없다. 예제의 `check`와 `verifyApp`은 각각 별도 임시 프로젝트에서 병렬로 실행한다. 예제 통합 테스트는 MySQL 컨테이너를 유지한 채 앱을 재시작해 미전송 요청이 남는지 확인한다. CI에서 프로젝트 이름을 바꾼 뒤에는 새 복사본의 Verify.java로 예제 fastCheck를 실행한다.
 
-빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 최대 두 JVM에서 병렬로 실행한다.
+빌드 로직의 Kotlin 코드는 Gradle 프로세스 안에서 컴파일한다. API 통합 테스트는 기본 앱에서 최대 2개, 확장 예제에서 최대 3개의 JVM으로 병렬 실행한다.
 
 ### 어떤 실수를 어디서 잡나
 
@@ -74,6 +75,9 @@ flowchart TB
 |---|---|---|
 | Controller에서 JPA Entity를 사용한다 | Java 컴파일 | API 모듈에서 저장 구현 타입을 볼 수 없다. |
 | 컴파일을 통과시키려고 `runtimeOnly`를 `implementation`으로 바꾼다 | `modulesCheck` | 저장 구현을 런타임에만 연결하라는 진단이 나온다. |
+| Controller가 RestClient로 외부 서버를 직접 호출한다 | ArchUnit | 외부 호출을 포트와 인프라 구현으로 분리하도록 안내한다. |
+| UseCase 테스트가 대상 메서드를 호출하지 않는다 | `verifyTestExecution` | 테스트 바이트코드에 호출이 없는 대상을 알려준다. |
+| API를 추가하고 실행 검증에서 빠뜨린다 | `verifyApp` | `API-001`과 함께 누락된 메서드와 경로를 표시한다. |
 | 예제의 파트너 단건 조회에서 SQL이 두 번 실행된다 | MySQL 통합 테스트 | 예상한 SQL 1건과 실제 실행 건수가 다르다고 알려준다. |
 | 검사기를 수정해 기존 위반이 허용된다 | 회귀 검사 | 기대한 진단이 나오지 않은 사례를 찾을 수 있다. |
 
@@ -162,48 +166,47 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #15](https://github.com/raw-anvil/spring-harness/pull/15)에서 MySQL 작업 큐와 Outbox를 추가한 뒤 **로컬 회귀 검사 130건은 단독 실행 중앙값 12.44초**, **전체 CI는 1분 50초**를 기록했다. 아래 시간은 하네스 검증에 걸린 시간이다. 작업 큐의 처리량과 전송 지연은 측정하지 않았다.
+[PR #17](https://github.com/raw-anvil/spring-harness/pull/17)의 최종 커밋에서 **로컬 회귀 140건은 캐시 준비 후 중앙값 13.27초**, **전체 CI는 2분 7초와 1분 56초**를 기록했다. 두 CI 실행 모두 [규칙 목록](https://github.com/raw-anvil/spring-harness/blob/1867d85cc379c345207b1f486bac57415efecd20/config/rules.tsv)의 140개 ID와 로그가 중복이나 누락 없이 일치했다.
 
 ### 로컬 회귀 검사
 
-Apple M4 Pro에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다. 여섯 번 모두 130건을 통과했다.
+Apple M4 Pro에서 `./gradlew regressionTest`를 단독 실행했다. 첫 실행은 Gradle이 보고한 빌드 시간이고, 이후 세 번은 `/usr/bin/time -p`로 측정한 프로세스 전체 시간이다.
 
-| 실행 조건 | 측정값 | 15초 목표 |
+| 실행 조건 | 시간 | 15초 목표 |
 |---|---:|---|
-| 캐시 준비 후 단독 실행 | 13.91초 · 12.44초 · 11.32초 | 모두 충족 |
-| 훅 등 다른 검증과 동시 실행 | 26.26초 · 17.71초 · 15.65초 | 모두 초과 |
+| 빌드 로직 변경 직후 | 40초 | 초과 |
+| 캐시 준비 후 3회 | 13.69초 · 13.27초 · 12.47초 | 모두 충족 |
 
 ### GitHub Actions 전체 CI
 
-| 실행 | Gradle 캐시 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
-|---|---|---:|---:|---:|
-| [#13 첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/1) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 42초** |
-| [#13 재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51526409495/attempts/2) | 11개 모두 정확히 일치 | 130/130 | 6/6 | **1분 45초** |
-| [#15 MySQL 큐 도입](https://github.com/raw-anvil/spring-harness/actions/runs/51529847715) | 11개 모두 이전 키 복원 | 130/130 | 6/6 | **1분 50초** |
+| 실행 | Gradle 캐시 적중 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
+|---|---:|---:|---:|---:|
+| [첫 실행](https://github.com/raw-anvil/spring-harness/actions/runs/51535949214/attempts/1) | 11/11 | 140/140 | 6/6 | **2분 7초** |
+| [재실행](https://github.com/raw-anvil/spring-harness/actions/runs/51535949214/attempts/2) | 11/11 | 140/140 | 6/6 | **1분 56초** |
 
-PR #15의 로그에서 확인한 130개 ID가 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-harness/blob/ad13378bc66ac0238ed62d5e065d4ceca07f6668/config/rules.tsv)과 중복이나 누락 없이 일치했다. 확장 경계 검사 6건과 MySQL 큐 통합 테스트 6건은 회귀 140건과 별도로 실행했다.
+전체 시간에는 러너 대기도 포함한다. 첫 실행은 병렬 작업이 끝난 뒤 최종 `check` 시작까지 18초, 재실행은 6초가 걸렸다. 캐시 적중률은 같았지만 2분 목표를 충족한 것은 재실행 한 번이다.
 
 <details>
-<summary>병렬 작업 11개와 최종 검사의 소요 시간</summary>
+<summary>병렬 작업 11개와 최종 검사별 소요 시간</summary>
 
-| 작업 | #13 첫 실행 | #13 재실행 | #15 MySQL 큐 |
-|---|---:|---:|---:|
-| 기본 앱 빌드·통합·실행 검증 | 74초 | 60초 | 77초 |
-| 예제 정적 검사·테스트·경계 검증 | 83초 | 79초 | 94초 |
-| 예제 API·MySQL 실행 검증 | 66초 | 57초 | 54초 |
-| 예제 회귀 3건 | 71초 | 62초 | 58초 |
-| DB 회귀 5건 | 57초 | 63초 | 66초 |
-| 코드 규칙 71건 | 69초 | 47초 | 57초 |
-| 아키텍처 42건 | 53초 | 70초 | 46초 |
-| 빌드 회귀 9건 | 54초 | 80초 | 59초 |
-| Codex Stop 훅 | 78초 | 80초 | 65초 |
-| Claude Code Stop 훅 | 83초 | 71초 | 92초 |
-| 템플릿 초기화와 검사 규칙 | 67초 | 66초 | 67초 |
-| 최종 `check` | 3초 | 3초 | 2초 |
+| GitHub Actions 작업 | 첫 실행 | 재실행 |
+|---|---:|---:|
+| Build and integration tests | 74초 | 71초 |
+| Regression architecture (49) | 59초 | 58초 |
+| Example API and MySQL | 63초 | 71초 |
+| Regression rules (72) | 59초 | 60초 |
+| Regression db (5) | 48초 | 60초 |
+| Regression build (11) | 64초 | 60초 |
+| Template and contracts | 87초 | 80초 |
+| Claude Stop | 96초 | 92초 |
+| Example checks and integration | 75초 | 98초 |
+| Regression example (3) | 66초 | 90초 |
+| Codex Stop | 89초 | 82초 |
+| check | 5초 | 3초 |
 
 </details>
 
-전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 배정 대기를 포함한다. 11개 작업이 모두 끝나야 최종 검사가 시작된다. 캐시가 적중해도 테스트와 앱 기동은 다시 실행하므로 이번 측정만으로 매번 2분 안에 끝난다고 보장할 수는 없다.
+[에이전트 구현 벤치마크](docs/agent-benchmark.md)는 여섯 과제로 첫 시도 성공률과 자기 교정률을 따로 집계한다. 위 측정은 검사 실행 시간이며 실제 모델의 과제 수행 결과는 포함하지 않는다.
 
 <!-- template:end -->
 
@@ -237,6 +240,18 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 - `./gradlew harnessTest`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
 
 ## 실행과 행동 검증
+
+```mermaid
+flowchart LR
+  app["local 프로필로 앱 실행"] --> routes["Spring MVC 등록 목록"]
+  app --> requests["Requests.java의 HTTP 시나리오"]
+  requests --> logs["요청 ID로 응답과 로그 연결"]
+  routes & logs --> compare{"메서드와 경로 패턴을<br/>모두 호출했나?"}
+  compare -->|예| ok["API 범위 검사 통과"]
+  compare -->|아니요| missing["API-001 · 누락 경로 표시"]
+  style ok fill:#D1FAE5,stroke:#059669,color:#064E3B
+  style missing fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+```
 
 - `verifyApp`은 local 프로필에서 Spring MVC가 등록한 업무 경로 패턴과 HTTP 메서드를 수집한다. Requests의 실제 응답 로그와 대조해 누락된 조합을 API-001로 보고한다. 같은 경로의 헤더·파라미터별 분기나 다른 프로필은 별도 테스트가 필요하다.
 - 요청 로그에는 요청 ID, 메서드, 경로 패턴, 상태, 소요 시간, 전파된 예외 타입을 남긴다. 작업 로그는 작업 번호·단계·시도·처리 결과·소요 시간을 남긴다. 상담 본문과 URL 쿼리는 기록하지 않는다.
@@ -307,11 +322,12 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-  source["격리된 복사본"] --> original["4개 그룹<br/>127건 + 추가 10건"]
+  source["격리된 복사본"] --> original["기존 코드·구조·빌드·DB 127건"]
+  source --> added["추가 10건<br/>직접 I/O 6 · 테스트 2 · 문서 2"]
   source --> example["예제 변경 3건<br/>트랜잭션 · 건수 상한 · 문법 오류"]
   example --> hook["Stop 훅 실행<br/>exampleFastCheck"]
   hook --> proof["종료 코드 2 · 실패 보고서<br/>EX-001 ~ EX-003 진단"]
-  original & proof --> match["규칙 목록 대조<br/>140개 ID 일치"]
+  original & added & proof --> match["규칙 목록 대조<br/>140개 ID 일치"]
   style match fill:#D1FAE5,stroke:#059669,color:#064E3B
 ```
 
@@ -319,9 +335,9 @@ flowchart LR
 
 | 그룹 | 건수 | 검출하는 위반 예시 |
 |---|---:|---|
-| `rules` | 72 | 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
+| `rules` | 72 | 상수끼리의 비교, 금지된 주석, 중첩 제어문, 컴파일 경계 위반 |
 | `architecture` | 49 | command와 query 간 직접 참조, Controller의 직접 저장소 호출 |
-| `build` | 11 | 잘못된 모듈 의존성, Stop 훅 차단 실패 |
+| `build` | 11 | 잘못된 모듈 의존성, 커밋 후 Stop 훅이 놓친 문서 오류 |
 | `example` | 3 | 초안 트랜잭션, 101건만 거절하는 조건, 예제 문법 오류를 놓치는 Stop 훅 |
 | `db` | 5 | 시간 정밀도 오류, 실수형 원화 금액, 잘못된 DDL 설정 |
 
