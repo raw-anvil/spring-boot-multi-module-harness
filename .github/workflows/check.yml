@@ -9,24 +9,27 @@ jobs:
       matrix:
         include:
           - name: Build and integration tests
-            docs: true
-            command: ./gradlew check --max-workers=2
+            command: check prCheck verifyApp
+            save: true
             mysql: true
-          - name: Regression db (5) and agent hooks
-            agents: true
-            command: python3 scripts/regression.py --lane db
-            mysql: true
-          - name: Regression rules (54) and architecture (25)
-            architecture: true
-            command: python3 scripts/regression.py --lane rules
-          - name: Regression build (9)
-            command: python3 scripts/regression.py --lane build
           - name: Example integration and API
-            command: python3 scripts/sample.py check && python3 scripts/sample.py verify
+            command: exampleCi
             mysql: true
-          - name: API and database
-            command: ./scripts/verify.sh
+          - name: Regression db (5)
+            command: regressionTest -Plane=db
             mysql: true
+          - name: Regression rules (54)
+            command: regressionTest -Plane=rules
+          - name: Regression architecture (25)
+            command: regressionTest -Plane=architecture
+          - name: Regression build (9)
+            command: regressionTest -Plane=build
+          - name: Codex Stop
+            command: harnessTest -Psuite=codex
+          - name: Claude Stop
+            command: harnessTest -Psuite=claude
+          - name: Template and contracts
+            command: harnessTest -Psuite=contracts
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -35,12 +38,6 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Warn about domain changes without documentation
-        if: matrix.docs
-        run: python3 scripts/domain_docs.py "${{ github.event.pull_request.base.sha }}"
-      - name: Compare immutable rule IDs and diagnostics with PR base
-        if: matrix.architecture
-        run: python3 scripts/catalog.py "${{ github.event.pull_request.base.sha }}"
       - name: Prefetch MySQL during Java and cache setup
         if: matrix.mysql
         run: nohup docker pull mysql:8.0.46 >"$RUNNER_TEMP/mysql-pull.log" 2>&1 </dev/null &
@@ -49,18 +46,30 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
-      - run: ${{ matrix.command }}
+      - name: Restore Gradle distribution and dependencies
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830
+        id: gradle
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-${{ runner.arch }}-
+            setup-java-Linux-x64-gradle-
+      - name: Run Gradle verification
         env:
           JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
-      - name: Regression architecture (25)
-        if: ${{ !cancelled() && matrix.architecture && steps.java.outcome == 'success' }}
-        run: python3 scripts/regression.py --lane architecture
-      - name: Check Codex and Claude Stop hooks, diagnostics and positive controls
-        if: ${{ !cancelled() && matrix.agents && steps.java.outcome == 'success' }}
-        env:
-          JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1
-        run: python3 -m unittest discover -s scripts -v
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+        run: ./gradlew ${{ matrix.command }} -PbaseCommit="$BASE_COMMIT" --max-workers=2 --console=plain --continue
+      - name: Save complete dependency cache from the full build
+        if: matrix.save && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830
+        with:
+          path: |
+            /home/runner/.gradle/caches
+            /home/runner/.gradle/wrapper
+          key: ${{ steps.gradle.outputs.cache-primary-key }}
 
   check:
     if: always()

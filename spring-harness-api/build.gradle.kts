@@ -36,14 +36,3 @@ integrationTest.configure {
         environment("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock")
     }
 }
-
-tasks.register("writeLauncher") {
-    val java = javaToolchains.launcherFor(java.toolchain)
-    val target = layout.buildDirectory.file("verify/java")
-    doLast {
-        target.get().asFile.apply {
-            parentFile.mkdirs()
-            writeText(java.get().executablePath.asFile.absolutePath)
-        }
-    }
-}

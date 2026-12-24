@@ -1,0 +1,63 @@
+[
+  {
+    "task": ":spring-harness-api:integrationTest",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/resources/db/migration/V1__create_partner.sql",
+        "append": "\nCREATE TABLE invoice (total_krw DOUBLE, created_at DATETIME(6) NOT NULL, updated_at DATETIME(6) NOT NULL);\n"
+      }
+    ],
+    "checks": {
+      "DB-005": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:integrationTest --tests *schemaContract",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/resources/db/migration/V1__create_partner.sql",
+        "append": "\nCREATE TABLE wrong (id INT);\n"
+      }
+    ],
+    "checks": {
+      "DB-001": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:integrationTest --tests *schemaContract",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/resources/db/migration/V1__create_partner.sql",
+        "append": "\nCREATE TABLE wrong (created_at DATETIME NOT NULL, updated_at DATETIME(6) NOT NULL);\n"
+      }
+    ],
+    "checks": {
+      "DB-004": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:integrationTest --tests *schemaContract",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/resources/db/migration/V1__create_partner.sql",
+        "append": "\nCREATE TABLE wrong (created_at DATETIME(6) NOT NULL, updated_at DATETIME(6) NOT NULL, price DOUBLE);\n"
+      }
+    ],
+    "checks": {
+      "DB-003": ""
+    }
+  },
+  {
+    "task": ":spring-harness-api:integrationTest --tests *schemaContract",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/resources/application.yml",
+        "before": "      ddl-auto: validate\n",
+        "after": "      ddl-auto: update\n"
+      }
+    ],
+    "checks": {
+      "DB-002": ""
+    }
+  }
+]

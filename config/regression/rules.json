@@ -1,0 +1,330 @@
+[
+  {
+    "task": ":spring-harness-application:sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/query/ApiExceptionHandler.java",
+        "create": "package com.rawanvil.harness.partner.application.query;\nclass ApiExceptionHandler {\nvoid f() { try {} catch (Exception e) {} }\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-054": ""
+    }
+  },
+  {
+    "task": ":spring-harness-application:sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
+        "before": "\nimport static org.junit.jupiter.api.Assertions.assertEquals;\n\nimport com.rawanvil.harness.partner.domain.Partner;\nimport java.util.ArrayList;\nimport org.junit.jupiter.api.Test;\n\nclass RegisterPartnerUseCaseTest {\n    @Test\n    void returnsStoredIdentity() {\n        var saved = new ArrayList<Partner>();\n        var register = new RegisterPartnerUseCase(saved::add);\n        var id = register.execute(new RegisterPartnerCommand(\"Sample\"));\n        assertEquals(1, saved.size());\n        assertEquals(id, saved.getFirst().id().value());\n        assertEquals(\"Sample\", saved.getFirst().name());\n    }\n}\n",
+        "after": "class RegisterPartnerUseCaseTest { @org.junit.jupiter.api.Test void empty() {} }"
+      }
+    ],
+    "checks": {
+      "RULE-053": ""
+    }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeReturn.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeReturn {\njava.util.Optional<String> value;\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeId.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeId {\nLong partnerId;\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeBlock.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeBlock {\nvoid check() { for (;;) { if (true) break; } }\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeTernary.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeTernary {\nint f(boolean b) { return b ? b ? 2 : 1 : 3; }\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeSwitch.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeSwitch {\nvoid check(int n) { switch(n) { case 1: break; } }\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeStep.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeStep {\nvoid step1() {}\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeCatch.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeCatch {\nvoid check() { try {} catch (Exception e) {} }\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeStream.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeStream {\nlong x() {return java.util.stream.Stream.of(1).distinct().sorted().limit(3).skip(1).count();}\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeComment.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeComment {\n// explanation\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeTodo.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeTodo {\n// WHY: TODO\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeFixme.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeFixme {\n// WHY: FIXME\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeCode.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeCode {\n// WHY: save();\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeNopmd.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeNopmd {\n// WHY: NOPMD\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeSuppress.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeSuppress {\n@SuppressWarnings(\"all\") int x;\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeData.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeData {\n@lombok.Data class Data {}\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeJavax.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeJavax {\njavax.persistence.Entity x;\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeBase.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeBase {\nclass Child extends Parent {}\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeLength.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeLength {\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativeMethods.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativeMethods {\nvoid f0() {}\nvoid f1() {}\nvoid f2() {}\nvoid f3() {}\nvoid f4() {}\nvoid f5() {}\nvoid f6() {}\nvoid f7() {}\nvoid f8() {}\nvoid f9() {}\nvoid f10() {}\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/NegativePublics.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NegativePublics {\npublic void f0() {}\npublic void f1() {}\npublic void f2() {}\npublic void f3() {}\npublic void f4() {}\npublic void f5() {}\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-011": "NegativeReturn.java",
+      "RULE-003": "NegativeId.java",
+      "RULE-014": "NegativeBlock.java",
+      "RULE-049": "NegativeTernary.java",
+      "RULE-047": "NegativeSwitch.java",
+      "RULE-043": "NegativeStep.java",
+      "RULE-017": "NegativeCatch.java",
+      "RULE-045": "NegativeStream.java",
+      "RULE-019": "NegativeComment.java",
+      "RULE-050": "NegativeTodo.java",
+      "RULE-024": "NegativeFixme.java",
+      "RULE-018": "NegativeCode.java",
+      "RULE-031": "NegativeNopmd.java",
+      "RULE-046": "NegativeSuppress.java",
+      "RULE-021": "NegativeData.java",
+      "RULE-026": "NegativeJavax.java",
+      "RULE-013": "NegativeBase.java",
+      "RULE-027": "NegativeLength.java",
+      "RULE-029": "NegativeMethods.java",
+      "RULE-035": "NegativePublics.java"
+    }
+  },
+  {
+    "task": ":spring-harness-storage-db:checkstyleMain",
+    "changes": [
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/infra/Violations.java",
+        "create": "package com.rawanvil.harness.partner.infra;\nclass NotMatching {\n    void many(int a, int b, int c, int d) {\n        int x = 1; x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n    int branch(int x) {\n        if (x == 0) {\n            return 0;\n        } else if (x == 1) {\n            return 1;\n        } else if (x == 2) {\n            return 2;\n        }\n        return 3;\n    }\n    int fallback(int x) {\n        return switch (x) {\n            default -> 0;\n        };\n    }\n    String tooLong = \"XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\";\n}\nclass Another {\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-010": "Violations.java:",
+      "RULE-007": "Violations.java:",
+      "RULE-002": "Violations.java:",
+      "RULE-001": "Violations.java:",
+      "RULE-005": "Violations.java:",
+      "RULE-004": "Violations.java:",
+      "RULE-006": "Violations.java:",
+      "RULE-008": "Violations.java:",
+      "RULE-009": "Violations.java:"
+    }
+  },
+  {
+    "task": ":spring-harness-domain:checkstyleTest",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/test/java/com/rawanvil/harness/partner/domain/PartnerTest.java",
+        "before": "    }\n}\n",
+        "after": "    }\n\n    void excessive() {\n        int x = 0;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n        x++;\n    }\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-023": ""
+    }
+  },
+  {
+    "task": ":spring-harness-domain:pmdMain",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
+        "before": "    }\n}\n",
+        "after": "    }\n\n    void excessive() {\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n        if (name == null) { return; }\n    }\n    void nested(boolean a, boolean b) { if (a) { if (b) { return; } } }\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-034": ""
+    }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/test/java/com/rawanvil/harness/partner/domain/PartnerTest.java",
+        "delete": true
+      },
+      {
+        "path": "spring-harness-application/src/test/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCaseTest.java",
+        "delete": true
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerController.java",
+        "before": "    }\n}\n",
+        "after": "    }\n\nvoid f() { if(true) return; }\n}\n"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partnerquery/infra/Wrong.java",
+        "create": "package com.rawanvil.harness.partnerquery.infra; class Wrong {}"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/common/infra/Wrong.java",
+        "create": "package com.rawanvil.harness.common.infra; class Wrong {}"
+      },
+      {
+        "path": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/application/query/Wrong.java",
+        "create": "package com.rawanvil.harness.partner.application.query; class Wrong {}"
+      }
+    ],
+    "checks": {
+      "RULE-022": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
+      "RULE-051": "spring-harness-application/src/main/java/com/rawanvil/harness/partner/application/command/RegisterPartnerUseCase.java",
+      "RULE-016": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/PartnerController.java",
+      "RULE-032": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partnerquery/infra/Wrong.java",
+      "RULE-020": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/common/infra/Wrong.java",
+      "RULE-038": "spring-harness-storage-db/src/main/java/com/rawanvil/harness/partner/application/query/Wrong.java"
+    }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
+        "before": "package com.rawanvil.harness.partner.domain;\n",
+        "after": "package com.rawanvil.harness.other.domain;\n"
+      }
+    ],
+    "checks": {
+      "RULE-030": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java"
+    }
+  },
+  {
+    "task": "sourcesCheck",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java",
+        "before": "    }\n}\n",
+        "after": "    }\n\nstatic java.util.function.Supplier<java.time.Instant> x = java.time.Instant::now;\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-036": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/Partner.java"
+    }
+  },
+  {
+    "task": ":spring-harness-domain:checkstyleMain",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeStar.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.*;\nimport java.util.Objects;\n\npublic record ProbeStar(PartnerId id, String name) {\n    public ProbeStar {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeUnused.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.List;\nimport java.util.Objects;\n\npublic record ProbeUnused(PartnerId id, String name) {\n    public ProbeUnused {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeIndent.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeIndent(PartnerId id, String name) {\n    public ProbeIndent {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n void f() {\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeTab.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeTab(PartnerId id, String name) {\n    public ProbeTab {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n\tvoid f() {\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeSpace.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeSpace(PartnerId id, String name) {\n    public ProbeSpace {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n    int f(){ return 1; }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeSpace2.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeSpace2(PartnerId id, String name) {\n    public ProbeSpace2 {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n    void f(int a,int b) {\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeBrace.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeBrace(PartnerId id, String name) {\n    public ProbeBrace {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n    void f() {\n        if (true) return;\n    }\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeMethlen.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeMethlen(PartnerId id, String name) {\n    public ProbeMethlen {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\n    void excessive() {\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n    }\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-042": "ProbeStar.java:",
+      "RULE-052": "ProbeUnused.java:",
+      "RULE-025": "ProbeIndent.java:",
+      "RULE-048": "ProbeTab.java:",
+      "RULE-039": "ProbeSpace.java:",
+      "RULE-040": "ProbeSpace2.java:",
+      "RULE-015": "ProbeBrace.java:",
+      "RULE-028": "ProbeMethlen.java:"
+    }
+  },
+  {
+    "task": ":spring-harness-domain:compileJava",
+    "changes": [
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeSpring.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeSpring(PartnerId id, String name) {\n    public ProbeSpring {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\nvoid fail(org.springframework.stereotype.Service value) {}\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbePersistence.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbePersistence(PartnerId id, String name) {\n    public ProbePersistence {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\nvoid fail(jakarta.persistence.Entity value) {}\n}\n"
+      },
+      {
+        "path": "spring-harness-domain/src/main/java/com/rawanvil/harness/partner/domain/ProbeAppdomain.java",
+        "create": "package com.rawanvil.harness.partner.domain;\n\nimport java.util.Objects;\n\npublic record ProbeAppdomain(PartnerId id, String name) {\n    public ProbeAppdomain {\n        Objects.requireNonNull(id);\n        Objects.requireNonNull(name);\n    }\n\nvoid fail(com.rawanvil.harness.partner.application.query.PartnerReader value) {}\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-041": "ProbeSpring.java:",
+      "RULE-033": "ProbePersistence.java:",
+      "RULE-012": "ProbeAppdomain.java:"
+    }
+  },
+  {
+    "task": ":spring-harness-api:compileJava",
+    "changes": [
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/ProbeStorage.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase;\nimport com.rawanvil.harness.partner.application.query.GetPartnerQuery;\nimport com.rawanvil.harness.partner.application.query.GetPartnerUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeStorage {\n    private final RegisterPartnerUseCase register;\n    private final GetPartnerUseCase get;\n\n    ProbeStorage(RegisterPartnerUseCase register, GetPartnerUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody RegisterPartnerRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new GetPartnerQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.infra.PartnerEntity value) {}\n}\n"
+      },
+      {
+        "path": "spring-harness-api/src/main/java/com/rawanvil/harness/partner/presentation/ProbeRepository.java",
+        "create": "package com.rawanvil.harness.partner.presentation;\n\nimport com.rawanvil.harness.partner.application.command.RegisterPartnerUseCase;\nimport com.rawanvil.harness.partner.application.query.GetPartnerQuery;\nimport com.rawanvil.harness.partner.application.query.GetPartnerUseCase;\nimport jakarta.validation.Valid;\nimport java.util.UUID;\nimport org.springframework.context.annotation.Profile;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.PathVariable;\nimport org.springframework.web.bind.annotation.PostMapping;\nimport org.springframework.web.bind.annotation.RequestBody;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\n@Profile(\"local\")\n@RestController\n@RequestMapping(\"/partners\")\nclass ProbeRepository {\n    private final RegisterPartnerUseCase register;\n    private final GetPartnerUseCase get;\n\n    ProbeRepository(RegisterPartnerUseCase register, GetPartnerUseCase get) {\n        this.register = register;\n        this.get = get;\n    }\n\n    @PostMapping\n    ResponseEntity<PartnerResponse> register(@Valid @RequestBody RegisterPartnerRequest request) {\n        var id = register.execute(request.toCommand());\n        return ResponseEntity.status(HttpStatus.CREATED).body(new PartnerResponse(id, request.name()));\n    }\n\n    @GetMapping(\"/{id}\")\n    ResponseEntity<PartnerResponse> find(@PathVariable(\"id\") UUID id) {\n        var query = new GetPartnerQuery(id);\n        return ResponseEntity.of(get.execute(query).map(PartnerResponse::from));\n    }\n\nvoid fail(com.rawanvil.harness.partner.domain.PartnerRepository value) {}\n}\n"
+      }
+    ],
+    "checks": {
+      "RULE-044": "ProbeStorage.java:",
+      "RULE-037": "ProbeRepository.java:"
+    }
+  }
+]
