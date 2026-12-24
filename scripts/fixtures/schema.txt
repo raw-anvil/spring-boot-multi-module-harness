@@ -1,0 +1,40 @@
+
+    @org.junit.jupiter.api.Test
+    void isolatedSchemaMutations() throws Exception {
+        var root = java.nio.file.Path.of("regression/db");
+        try (var cases = java.nio.file.Files.list(root);
+                var db = DB.createConnection(""); var statement = db.createStatement()) {
+            for (var dir : cases.sorted().toList()) {
+                schemaContract();
+                statement.execute(java.nio.file.Files.readString(dir.resolve("sql")));
+                try {
+                    var failure = org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class,
+                            this::schemaContract);
+                    assertTrue(failure.getMessage().contains(java.nio.file.Files.readString(dir.resolve("expected"))));
+                } finally {
+                    statement.execute("DROP TABLE " + java.nio.file.Files.readString(dir.resolve("table")));
+                }
+                schemaContract();
+                java.nio.file.Files.createFile(dir.resolve("passed"));
+            }
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    void isolatedDdlMutation() throws Exception {
+        var config = java.nio.file.Path.of("regression/application.yml").toAbsolutePath();
+        schemaContract();
+        var normal = app;
+        try (var changed = new SpringApplicationBuilder(Application.class).profiles("local")
+                .run("--server.port=0", "--spring.config.location=" + config.toUri(),
+                        "--spring.datasource.url=" + DB.getJdbcUrl(), "--spring.datasource.username=" + DB.getUsername(),
+                        "--spring.datasource.password=" + DB.getPassword())) {
+            app = changed;
+            var failure = org.junit.jupiter.api.Assertions.assertThrows(AssertionError.class, this::schemaContract);
+            assertTrue(failure.getMessage().contains(java.nio.file.Files.readString(config.resolveSibling("expected"))));
+        } finally {
+            app = normal;
+        }
+        schemaContract();
+        java.nio.file.Files.createFile(config.resolveSibling("passed"));
+    }

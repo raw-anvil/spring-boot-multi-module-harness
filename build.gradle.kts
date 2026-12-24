@@ -1,0 +1,58 @@
+plugins { base }
+val fastCheck = tasks.register("fastCheck") {
+    dependsOn(subprojects.map { "${it.path}:fastCheck" })
+}
+tasks.check { dependsOn(fastCheck, subprojects.map { "${it.path}:check" }) }
+
+val modulesCheck = tasks.register("modulesCheck") {
+    doLast {
+        val prefix = "spring-harness-"
+        val allowed = mapOf(
+            "api" to setOf("application"),
+            "application" to setOf("domain"),
+            "domain" to emptySet(),
+            "storage-db" to setOf("domain", "application")
+        )
+        check(subprojects.map { it.name }.toSet() == allowed.keys.map { prefix + it }.toSet()) {
+            "Keep only the four harness modules."
+        }
+        subprojects.forEach { module ->
+            val role = module.name.removePrefix(prefix)
+            check(module.projectDir == file(module.name) && module.plugins.hasPlugin("harness.java")) {
+                "Use a flat module with harness.java: ${module.name}"
+            }
+            val compile = module.configurations.getByName("compileClasspath")
+            val projects = compile.incoming.resolutionResult.allComponents.mapNotNull {
+                (it.id as? org.gradle.api.artifacts.component.ProjectComponentIdentifier)?.projectPath
+            }.filter { it != module.path }.toSet()
+            check(projects == allowed.getValue(role).map { ":$prefix$it" }.toSet()) {
+                "$role: use only ${allowed[role]} on the compile path. Keep storage-db runtimeOnly in API."
+            }
+            val runtime = module.configurations["runtimeOnly"].dependencies
+                .filterIsInstance<org.gradle.api.artifacts.ProjectDependency>().map { it.path }
+            val expected = if (role == "api") listOf(":spring-harness-storage-db") else emptyList()
+            check(runtime == expected) { "Runtime boundary: $role must declare only $expected" }
+            val effective = module.configurations["runtimeClasspath"].incoming.resolutionResult.allComponents
+                .mapNotNull { (it.id as? org.gradle.api.artifacts.component.ProjectComponentIdentifier)?.projectPath }
+                .filter { it != module.path }.toSet()
+            val graph = when (role) {
+                "api" -> setOf("application", "domain", "storage-db")
+                else -> allowed.getValue(role)
+            }
+            check(effective == graph.map { ":$prefix$it" }.toSet()) {
+                "Runtime boundary: unexpected runtime projects for $role: $effective"
+            }
+            if (role == "domain") {
+                check(compile.allDependencies.isEmpty() && module.configurations["runtimeClasspath"].allDependencies.isEmpty()) {
+                    "Keep domain pure Java. Remove external dependencies."
+                }
+            }
+            if (role == "api") {
+                check(module.configurations["runtimeOnly"].dependencies.any { it.name == prefix + "storage-db" }) {
+                    "Declare storage-db as runtimeOnly."
+                }
+            }
+        }
+    }
+}
+fastCheck.configure { dependsOn(modulesCheck) }

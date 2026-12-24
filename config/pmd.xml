@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<ruleset name="Harness" xmlns="http://pmd.sourceforge.net/ruleset/2.0.0">
+    <description>Use a named operation when the intent is hard to read.</description>
+    <rule ref="category/java/design.xml/CognitiveComplexity">
+        <properties><property name="reportLevel" value="11"/></properties>
+    </rule>
+    <rule ref="category/java/design.xml/AvoidDeeplyNestedIfStmts">
+        <properties><property name="problemDepth" value="2"/></properties>
+    </rule>
+</ruleset>

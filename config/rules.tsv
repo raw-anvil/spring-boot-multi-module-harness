@@ -1,0 +1,94 @@
+id	case	check	diagnostic	valid	fix
+DB-001	audit	schemaContract	Use required	schemaContract	created_at과 updated_at을 NOT NULL로 정의하세요.
+DB-002	ddl	schemaContract	expected: <validate>	schemaContract	ddl-auto를 validate로 복구하세요.
+DB-003	money	schemaContract	Use required	schemaContract	원화 금액은 정수로 저장하세요.
+DB-004	precision	schemaContract	Use required	schemaContract	시간 열의 정밀도를 DATETIME(6)으로 지정하세요.
+DB-005	integer KRW	schemaContract	integer KRW	schemaContract	원화 금액은 정수로 저장하세요.
+ARCH-001	controller	ArchitectureTest	Call one	fastCheck	각 Controller 메서드에서 UseCase를 한 번 호출하세요.
+ARCH-002	cq	ArchitectureTest	Split CQRS	fastCheck	command와 query 사이의 직접 참조를 제거하세요.
+ARCH-003	cross	ArchitectureTest	other feature	fastCheck	다른 업무의 공개 application API를 사용하세요.
+ARCH-004	cycle	ArchitectureTest	Cycle detected	fastCheck	업무 간 순환 의존을 끊으세요.
+ARCH-005	domainset	ArchitectureTest	named state	fastCheck	공개 setter 대신 상태 변경을 표현하는 메서드를 쓰세요.
+ARCH-006	field	ArchitectureTest	Inject through	fastCheck	생성자에서 의존성을 받으세요.
+ARCH-007	injection	ArchitectureTest	Inject through	fastCheck	생성자에서 의존성을 받으세요.
+ARCH-008	jpa	ArchitectureTest	Map the foreign	fastCheck	연관 객체 대신 외래 ID를 저장하세요.
+ARCH-009	now	ArchitectureTest	Clock을	fastCheck	Clock을 주입받아 now(clock)을 호출하세요.
+ARCH-010	out	ArchitectureTest	SLF4J	fastCheck	System.out 대신 SLF4J를 사용하세요.
+ARCH-011	params	ArchitectureTest	Split injected	fastCheck	주입 대상이 4개를 넘으면 역할을 분리하세요.
+ARCH-012	public	ArchitectureTest	Expose one	fastCheck	UseCase에 공개 메서드를 하나만 두세요.
+ARCH-013	qc	ArchitectureTest	Split CQRS	fastCheck	command와 query 사이의 직접 참조를 제거하세요.
+ARCH-014	reader	ArchitectureTest	Use a UseCase	fastCheck	Controller에서 Reader나 Repository를 직접 쓰지 말고 UseCase를 호출하세요.
+ARCH-015	setter	ArchitectureTest	named state	fastCheck	공개 setter 대신 상태 변경을 표현하는 메서드를 쓰세요.
+ARCH-016	suffix	ArchitectureTest	Name the responsibility	fastCheck	역할이 드러나는 구체적인 클래스 이름을 쓰세요.
+ARCH-017	uc	ArchitectureTest	Move shared	fastCheck	같은 업무의 UseCase 호출을 없애고 공통 규칙을 도메인으로 옮기세요.
+ARCH-018	verb	ArchitectureTest	Use verb	fastCheck	동사와 대상 뒤에 UseCase를 붙이세요.
+ARCH-019	Inject Clock	ArchitectureTest	Inject Clock	fastCheck	Clock을 주입받아 now(clock)을 호출하세요.
+ARCH-020	Name HTTP endpoints Controller	ArchitectureTest	Name HTTP endpoints Controller	fastCheck	HTTP 엔드포인트 클래스 이름을 Controller로 끝내세요.
+ARCH-021	No executed JUnit test	verifyTestExecution	No executed JUnit test	fastCheck	테스트 파일에 실행 가능한 JUnit 테스트를 추가하세요.
+ARCH-022	Query must use a Reader	ArchitectureTest	Query must use a Reader	fastCheck	query에서는 Repository 대신 Reader를 호출하세요.
+ARCH-023	Require local profile	ArchitectureTest	Require local profile	fastCheck	인증 정책이 없는 예제는 local 프로필에서만 노출하세요.
+ARCH-024	Run all tests	verifyTestExecution	Run all tests	fastCheck	비활성화한 테스트를 복구하세요.
+ARCH-025	via reference	ArchitectureTest	via reference	fastCheck	같은 업무의 UseCase 호출을 없애고 공통 규칙을 도메인으로 옮기세요.
+RULE-001	CyclomaticComplexity-복잡도 4	checkstyle	CyclomaticComplexity	fastCheck	순환 복잡도를 3 이하로 낮추세요.
+RULE-002	ExecutableStatementCount-6문장	checkstyle	ExecutableStatementCount	fastCheck	운영 메서드의 실행문을 5개 이하로 줄이세요.
+RULE-003	ID	sourcesCheck	dedicated ID	fastCheck	숫자 대신 전용 ID 타입을 쓰세요.
+RULE-004	IllegalToken-default	checkstyle	IllegalToken	fastCheck	else와 default를 제거하고 조기 반환 또는 완전한 switch 식을 쓰세요.
+RULE-005	IllegalToken-else	checkstyle	IllegalToken	fastCheck	else와 default를 제거하고 조기 반환 또는 완전한 switch 식을 쓰세요.
+RULE-006	LineLength-125자 문자열	checkstyle	LineLength	fastCheck	한 줄을 120자 이내로 나누세요.
+RULE-007	OneStatementPerLine-한 줄에 2문장	checkstyle	OneStatementPerLine	fastCheck	한 줄에 한 문장만 작성하세요.
+RULE-008	OneTopLevelClass-타입 2개	checkstyle	OneTopLevelClass	fastCheck	파일마다 최상위 타입을 하나만 두세요.
+RULE-009	OuterTypeFilename-타입명 불일치	checkstyle	OuterTypeFilename	fastCheck	파일 이름과 타입 이름을 일치시키세요.
+RULE-010	ParameterNumber-인자 4개	checkstyle	ParameterNumber	fastCheck	인자가 3개를 넘으면 record로 묶으세요.
+RULE-011	Return	sourcesCheck	Optional only	fastCheck	Optional은 반환 타입으로만 사용하세요.
+RULE-012	appdomain	compileJava	application.query does not exist	fastCheck	domain에서 Spring, JPA 및 상위 모듈 참조를 제거하세요.
+RULE-013	base	sourcesCheck	composition	fastCheck	공통 부모 클래스 대신 합성을 사용하세요.
+RULE-014	block	sourcesCheck	Flatten	fastCheck	조기 반환을 사용해 제어문 중첩을 제거하세요.
+RULE-015	brace	checkstyleMain	NeedBraces	fastCheck	제어문 본문에 중괄호를 쓰세요.
+RULE-016	branch	sourcesCheck	Move branching	fastCheck	Controller의 분기를 도메인이나 UseCase로 옮기세요.
+RULE-017	catch	sourcesCheck	specific exception	fastCheck	구체적인 예외만 처리하세요.
+RULE-018	code	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+RULE-019	comment	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+RULE-020	common	sourcesCheck	concrete package	fastCheck	common, core, util 대신 업무 이름을 사용하세요.
+RULE-021	data	sourcesCheck	Remove @Data	fastCheck	@Data, @Disabled, @SuppressWarnings를 제거하세요.
+RULE-022	domainTest	sourcesCheck	Add PartnerTest	fastCheck	대상 클래스와 같은 이름에 Test를 붙여 테스트를 추가하세요.
+RULE-023	fifteen	checkstyleTest	ExecutableStatementCount	fastCheck	테스트 메서드를 실행문 15개 이내로 줄이세요.
+RULE-024	fixme	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+RULE-025	indent	checkstyleMain	Indentation	fastCheck	블록의 들여쓰기를 맞추세요.
+RULE-026	javax	sourcesCheck	jakarta	fastCheck	JDK 외부 타입은 jakarta 패키지를 쓰세요.
+RULE-027	length	sourcesCheck	150 lines	fastCheck	파일을 150줄 이내로 분리하세요.
+RULE-028	methlen	checkstyleMain	MethodLength	fastCheck	메서드를 40줄 이내로 줄이세요.
+RULE-029	methods	sourcesCheck	10 methods	fastCheck	메서드가 10개를 넘으면 책임을 분리하세요.
+RULE-030	mismatch	sourcesCheck	Match package	fastCheck	package와 소스 디렉터리 경로를 일치시키세요.
+RULE-031	nopmd	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+RULE-032	package	sourcesCheck	<feature>	fastCheck	업무 이름 다음에 모듈에 해당하는 계층을 배치하세요.
+RULE-033	persistence	compileJava	jakarta.persistence does not exist	fastCheck	domain에서 Spring, JPA 및 상위 모듈 참조를 제거하세요.
+RULE-034	pmd	pmdMain	CognitiveComplexity	fastCheck	조건 분기를 분리해 인지 복잡도를 낮추세요.
+RULE-035	publics	sourcesCheck	five methods	fastCheck	공개 메서드를 5개 이내로 줄이세요.
+RULE-036	ref	sourcesCheck	Clock	fastCheck	Clock을 주입받아 now(clock)을 호출하세요.
+RULE-037	repository	compileJava	partner.domain does not exist	fastCheck	Controller에서 Reader나 Repository를 직접 쓰지 말고 UseCase를 호출하세요.
+RULE-038	role	sourcesCheck	<feature>	fastCheck	업무 이름 다음에 모듈에 해당하는 계층을 배치하세요.
+RULE-039	space	checkstyleMain	WhitespaceAround	fastCheck	연산자와 중괄호 주변에 공백을 넣으세요.
+RULE-040	space2	checkstyleMain	WhitespaceAfter	fastCheck	쉼표 뒤에 공백을 넣으세요.
+RULE-041	spring	compileJava	org.springframework.stereotype does not exist	fastCheck	domain에서 Spring, JPA 및 상위 모듈 참조를 제거하세요.
+RULE-042	star	checkstyleMain	AvoidStarImport	fastCheck	필요한 타입만 명시적으로 import하세요.
+RULE-043	step	sourcesCheck	intent	fastCheck	동작의 의도를 설명하는 이름을 쓰세요.
+RULE-044	storage	compileJava	partner.infra does not exist	fastCheck	API에만 storage-db를 runtimeOnly로 연결하세요.
+RULE-045	stream	sourcesCheck	four operations	fastCheck	최종 연산을 포함해 스트림 연산을 4개 이하로 줄이세요.
+RULE-046	suppress	sourcesCheck	Remove @Data	fastCheck	@Data, @Disabled, @SuppressWarnings를 제거하세요.
+RULE-047	switch	sourcesCheck	exhaustive	fastCheck	모든 경우를 처리하는 switch 식을 쓰세요.
+RULE-048	tab	checkstyleMain	FileTabCharacter	fastCheck	탭을 공백으로 바꾸세요.
+RULE-049	ternary	sourcesCheck	nest ternary	fastCheck	중첩된 삼항 연산을 분리하세요.
+RULE-050	todo	sourcesCheck	WHY:	fastCheck	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+RULE-051	ucTest	sourcesCheck	Add RegisterPartnerUseCaseTest	fastCheck	대상 클래스와 같은 이름에 Test를 붙여 테스트를 추가하세요.
+RULE-052	unused	checkstyleMain	UnusedImports	fastCheck	사용하지 않는 import를 삭제하세요.
+RULE-053	nonempty test	sourcesCheck	nonempty test	fastCheck	빈 테스트에 실제 검증을 추가하세요.
+RULE-054	specific exception	sourcesCheck	specific exception	fastCheck	구체적인 예외만 처리하세요.
+BUILD-001	external	modulesCheck	pure Java	fastCheck	domain에서 Spring, JPA 및 상위 모듈 참조를 제거하세요.
+BUILD-002	hook	Stop	WHY:	cleanStop	외부 제약만 // WHY: 한 줄로 남기고 코드나 검사 억제 주석을 지우세요.
+BUILD-003	module	modulesCheck	Keep only	fastCheck	api, application, domain, storage-db 네 모듈을 유지하세요.
+BUILD-004	reverse	modulesCheck	use only	fastCheck	application의 프로젝트 의존성을 domain으로 한정하세요.
+BUILD-005	runtime	modulesCheck	Keep storage-db	fastCheck	API에만 storage-db를 runtimeOnly로 연결하세요.
+BUILD-006	runtimeabsent	modulesCheck	Runtime boundary: api	fastCheck	API에만 storage-db를 runtimeOnly로 연결하세요.
+BUILD-007	Optional only	typedCheck	Optional only	fastCheck	Optional은 반환 타입으로만 사용하세요.
+BUILD-008	Runtime boundary	modulesCheck	Runtime boundary	fastCheck	API에만 storage-db를 runtimeOnly로 연결하세요.
+BUILD-009	four operations	typedCheck	four operations	fastCheck	최종 연산을 포함해 스트림 연산을 4개 이하로 줄이세요.

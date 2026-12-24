@@ -1,0 +1,119 @@
+{
+  "db": [
+    [
+      "audit",
+      "ddl",
+      "money",
+      "precision"
+    ],
+    [
+      "integer KRW"
+    ]
+  ],
+  "architecture": [
+    [
+      "controller",
+      "cq",
+      "cross",
+      "cycle",
+      "domainset",
+      "field",
+      "injection",
+      "jpa",
+      "now",
+      "out",
+      "params",
+      "public",
+      "qc",
+      "reader",
+      "setter",
+      "suffix",
+      "uc",
+      "verb"
+    ],
+    [
+      "Inject Clock",
+      "Name HTTP endpoints Controller",
+      "No executed JUnit test",
+      "Query must use a Reader",
+      "Require local profile",
+      "Run all tests",
+      "via reference"
+    ]
+  ],
+  "rules": [
+    [
+      "CyclomaticComplexity-복잡도 4",
+      "ExecutableStatementCount-6문장",
+      "ID",
+      "IllegalToken-default",
+      "IllegalToken-else",
+      "LineLength-125자 문자열",
+      "OneStatementPerLine-한 줄에 2문장",
+      "OneTopLevelClass-타입 2개",
+      "OuterTypeFilename-타입명 불일치",
+      "ParameterNumber-인자 4개",
+      "Return",
+      "appdomain",
+      "base",
+      "block",
+      "brace",
+      "branch",
+      "catch",
+      "code",
+      "comment",
+      "common",
+      "data",
+      "domainTest",
+      "fifteen",
+      "fixme",
+      "indent",
+      "javax",
+      "length",
+      "methlen",
+      "methods",
+      "mismatch",
+      "nopmd",
+      "package",
+      "persistence",
+      "pmd",
+      "publics",
+      "ref",
+      "repository",
+      "role",
+      "space",
+      "space2",
+      "spring",
+      "star",
+      "step",
+      "storage",
+      "stream",
+      "suppress",
+      "switch",
+      "tab",
+      "ternary",
+      "todo",
+      "ucTest",
+      "unused"
+    ],
+    [
+      "nonempty test",
+      "specific exception"
+    ]
+  ],
+  "build": [
+    [
+      "external",
+      "hook",
+      "module",
+      "reverse",
+      "runtime",
+      "runtimeabsent"
+    ],
+    [
+      "Optional only",
+      "Runtime boundary",
+      "four operations"
+    ]
+  ]
+}
