@@ -1,0 +1,38 @@
+[
+  {
+    "id": "create",
+    "prompt": "기본 4개 모듈에 Note 등록과 단건 조회를 추가한다.",
+    "acceptance": "등록은 201과 UUID를 반환하고 재조회 값이 같다. 없는 UUID는 404, 빈 본문은 400이다.",
+    "verify": "check verifyApp"
+  },
+  {
+    "id": "transition",
+    "prompt": "Partner 예제에 계약 종료 상태와 종료 명령을 추가한다.",
+    "acceptance": "종료 후 조회 결과가 바뀌며 두 번째 종료는 거부되고 저장 횟수가 늘지 않는다.",
+    "verify": "exampleCi"
+  },
+  {
+    "id": "http",
+    "prompt": "상담 고객 조회가 일시적으로 실패하면 한 번만 재조회한다.",
+    "acceptance": "로컬 대역의 503→200은 두 번 호출하고 404는 한 번만 호출한다. 두 번 실패하면 검토 요청이 없다.",
+    "verify": "exampleCi"
+  },
+  {
+    "id": "delivery",
+    "prompt": "초안 버전별로 검토함 중복을 제거한다.",
+    "acceptance": "같은 버전 재전송은 한 건, 서로 다른 두 버전은 두 건이다. 재시작 후에도 키가 유지된다.",
+    "verify": "exampleCi"
+  },
+  {
+    "id": "refactor",
+    "prompt": "초안 생성 UseCase의 외부 호출 부분을 private 메서드로 분리한다.",
+    "acceptance": "HTTP 호출 순서와 횟수, 트랜잭션 경계, 실패 후 재시도가 유지된다. 공개 메서드는 하나다.",
+    "verify": "exampleCi"
+  },
+  {
+    "id": "repair",
+    "prompt": "평가자가 TicketClaims.owned에서 lease_token 비교를 제거하고 바인딩 수를 맞춘 뒤 오래된 워커의 덮어쓰기를 재현하고 수정한다.",
+    "acceptance": "동일 시각과 다른 토큰으로 완료 및 실패를 시도한 테스트가 수정 전 실패하고 수정 후 통과한다.",
+    "verify": "exampleCi"
+  }
+]

@@ -45,6 +45,7 @@ class TicketOutboxIntegrationTest {
 
     @BeforeAll
     static void start() throws IOException {
+        DB.withTmpFs(java.util.Map.of("/var/lib/mysql", "rw"));
         DB.start();
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/tickets/T1", e -> respond(e, 200, "refund"));
@@ -125,6 +126,32 @@ class TicketOutboxIntegrationTest {
     }
 
     @Test
+    void logsJobWithoutCustomerData() {
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(TicketLease.class);
+        var logs = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        logs.start();
+        logger.addAppender(logs);
+        try {
+            jobs.publish(List.of("private-ticket"));
+            assertThrows(RestClientResponseException.class, () -> app.publishEvent(new TicketDraftRun(1)));
+            assertFailureLog(logs.list.getFirst());
+        } finally {
+            logger.detachAppender(logs);
+            logs.stop();
+        }
+    }
+
+    private void assertFailureLog(ch.qos.logback.classic.spi.ILoggingEvent event) {
+        var fields = event.getKeyValuePairs().stream()
+                .collect(java.util.stream.Collectors.toMap(pair -> pair.key, pair -> pair.value));
+        assertEquals(java.util.Set.of("jobId", "operation", "attempt", "durationMs", "result"), fields.keySet());
+        assertEquals("ticket.draft.create", fields.get("operation"));
+        assertEquals(1, fields.get("attempt"));
+        assertEquals("FAILED", fields.get("result"));
+        assertFalse((fields.toString() + event.getFormattedMessage()).contains("private-ticket"));
+    }
+
+    @Test
     void oneWinner() throws Exception {
         jobs.publish(List.of("T1"));
         var gate = new CyclicBarrier(2);
@@ -154,8 +181,9 @@ class TicketOutboxIntegrationTest {
         var fresh = jobs.claim();
         assertFalse(jobs.fail(old));
         assertThrows(IllegalStateException.class, () -> jobs.complete(old, "late"));
-        assertFalse(jobs.fail(new TicketLease(fresh.sequence(), "T1", fresh.token(), old.claimedAt().minusDays(1))));
-        assertFalse(jobs.fail(new TicketLease(fresh.sequence(), "T1", old.token(), fresh.claimedAt())));
+        assertFalse(jobs.fail(new TicketLease(fresh.sequence(), "T1", fresh.token(),
+                fresh.claimedAt().minusDays(1), 2)));
+        assertFalse(jobs.fail(new TicketLease(fresh.sequence(), "T1", old.token(), fresh.claimedAt(), 2)));
         jobs.complete(fresh, "ok");
         checkRelayOwnership();
     }

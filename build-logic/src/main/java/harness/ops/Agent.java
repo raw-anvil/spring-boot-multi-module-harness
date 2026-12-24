@@ -15,12 +15,14 @@ public final class Agent {
     private final StringBuffer output = new StringBuffer();
     private String task = "fastCheck";
     private boolean includeExample;
+    private String base = "";
+    private String head = "";
 
     public Agent(Workspace w, boolean stop) throws Exception {
         workspace = w;
         if (stop) {
             var input = (Map<?,?>) new JsonSlurper().parse(System.in);
-            var files = Boolean.TRUE.equals(input.get("stop_hook_active")) ? Set.<String>of() : changed(w,"");
+            var files = Boolean.TRUE.equals(input.get("stop_hook_active")) ? Set.<String>of() : pending(w);
             if (files.isEmpty()) task = "";
             else if (files.stream().allMatch(name -> name.toLowerCase(Locale.ROOT).endsWith(".md"))) task="docsCheck";
             includeExample = files.stream().anyMatch(file -> file.startsWith("example/"));
@@ -31,7 +33,27 @@ public final class Agent {
         }
         boolean head = !task.isEmpty() && Files.exists(w.path(".git")) &&
                 w.run(List.of("git","rev-parse","--verify","HEAD"), Map.of(),"").code()==0;
-        catalog = task.isEmpty() ? null : new Catalog(w,head ? "HEAD" : "");
+        catalog = task.isEmpty() ? null : new Catalog(w,head ? (base.isEmpty() ? "HEAD" : base) : "");
+    }
+
+    private Set<String> pending(Workspace w) throws Exception {
+        var files = new TreeSet<>(changed(w,""));
+        var current = w.run(List.of("git","rev-parse","--verify","HEAD"),Map.of(),"");
+        if (current.code()!=0) return files;
+        head = current.output().strip();
+        String marker = ".gradle/harness/verified-head";
+        if (Files.isRegularFile(w.path(marker))) {
+            var saved = w.read(marker).strip();
+            if (saved.matches("[0-9a-f]{40}") && w.run(List.of("git","cat-file","-e",saved),Map.of(),"").code()==0)
+                base = saved;
+        }
+        if (base.isEmpty()) {
+            var merge = w.run(List.of("git","merge-base","HEAD","origin/main"),Map.of(),"");
+            base = merge.code()==0 ? merge.output().strip() :
+                    w.exec("git","rev-list","--first-parent","--max-parents=0","HEAD").strip();
+        }
+        if (!base.equals(head)) files.addAll(changed(w,base));
+        return files;
     }
 
     public boolean includeExample() { return includeExample && !task.equals("exampleFastCheck"); }
@@ -66,7 +88,9 @@ public final class Agent {
 
     public static void ci(Workspace w, String base) throws Exception {
         new Catalog(w,base);
-        for (var message : reminders(w,changed(w,base))) System.out.println("::warning::" + message);
+        var paths = changed(w,base);
+        Policy.report(w,base,paths);
+        for (var message : reminders(w,paths)) System.out.println("::warning::" + message);
     }
 
     record Issue(String id, String check, String detail, String fix, Set<String> related) {
@@ -106,6 +130,9 @@ public final class Agent {
         var issues = passed ? List.<Issue>of() : diagnose(output.toString(),catalog,task);
         workspace.report("check",Map.of("task",task,"passed",passed,"warnings",warnings,
                 "issues",issues.stream().map(Issue::data).toList()));
+        if (failure == null && !head.isEmpty() && changed(workspace,"").isEmpty()
+                && workspace.exec("git","rev-parse","HEAD").strip().equals(head))
+            workspace.write(".gradle/harness/verified-head",head);
         issues.stream().limit(8).forEach(i -> System.err.println("["+i.id+"] "+i.detail+"\n"+i.fix));
         warnings.forEach(System.err::println);
     }

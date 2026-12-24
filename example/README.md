@@ -51,4 +51,4 @@ flowchart LR
 
 [확장 예제](extensions)는 임시 복사본에만 6개 모듈을 더한다. extension-demo 프로필은 테스트 컨텍스트에서만 활성화한다. 고객·모델·메일 서버는 로컬 대역이며 작업과 검토 요청은 [MySQL 큐와 Outbox](docs/guides/messaging.md)에 저장한다. [상담 조건](extensions/docs/domain/ticket.md)을 참고한다.
 
-`exampleFastCheck`, `exampleCheck`, `exampleCi`는 정상 흐름과 실패 처리를 실행한 뒤 복사본에 잘못된 API 의존성과 잘못된 클라이언트 패키지를 넣는다. Batch와 Worker의 행동 누락과 잘못된 역할도 각각 검사한다. 여섯 진단이 모두 나오면 `Extension flow and six negative boundary checks verified`가 표시된다. `regressionTest`는 Partner 복사본에서 기존 127건을 검증한다. 별도 예제 복사본에서 트랜잭션 추가, 101건만 거절하는 조건, 배치 문법 오류를 주입하고 실제 Stop 훅의 진단 3개를 대조한다.
+`exampleFastCheck`, `exampleCheck`, `exampleCi`는 정상 흐름과 실패 처리를 실행한 뒤 복사본에 잘못된 API 의존성과 잘못된 클라이언트 패키지를 넣는다. Batch와 Worker의 행동 누락과 잘못된 역할도 각각 검사한다. 여섯 진단이 모두 나오면 `Extension flow and six negative boundary checks verified`가 표시된다. `regressionTest`는 Partner 복사본에서 기존 127건과 추가 10건을 검증한다. 별도 예제 복사본에서 트랜잭션 추가, 101건만 거절하는 조건, 배치 문법 오류를 주입하고 실제 Stop 훅의 진단 3개를 대조한다.

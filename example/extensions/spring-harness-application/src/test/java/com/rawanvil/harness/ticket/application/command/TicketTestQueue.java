@@ -17,7 +17,7 @@ class TicketTestQueue implements TicketQueue {
     }
 
     public TicketLease claim() {
-        return new TicketLease(1, waiting.remove(), "test", java.time.LocalDateTime.MIN);
+        return new TicketLease(1, waiting.remove(), "test", java.time.LocalDateTime.MIN, 1);
     }
 
     public void complete(TicketLease lease, String draft) {

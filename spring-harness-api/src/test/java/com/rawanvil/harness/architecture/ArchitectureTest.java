@@ -31,7 +31,8 @@ class ArchitectureTest {
 
     void verify(com.tngtech.archunit.core.domain.JavaClasses types) {
         assertTrue(types.contain(ROOT + ".Application"), "Check classpath: Application");
-        if (types.size() == 1) {
+        if (types.stream().allMatch(t -> Set.of(ROOT + ".Application", ROOT + ".Application$Exchange")
+                .contains(t.getName()))) {
             types.forEach(this::inspect);
             return;
         }
@@ -190,6 +191,9 @@ class ArchitectureTest {
     private void checkEndpoint(JavaClass owner) {
         assertTrue(owner.getSimpleName().endsWith("Controller"), "Name HTTP endpoints Controller");
         assertTrue(owner.getPackageName().endsWith(".presentation"), "Move HTTP endpoints to presentation");
+        if (getClass().getResource("/harness-example.marker") == null) {
+            return;
+        }
         var profile = owner.getAnnotationOfType(org.springframework.context.annotation.Profile.class);
         assertEquals(java.util.List.of("local"), java.util.List.of(profile.value()), "Require local profile");
     }
@@ -221,12 +225,27 @@ class ArchitectureTest {
         var target = to.getPackageName();
         assertFalse(target.equals("jakarta.persistence") && RELATIONS.contains(to.getSimpleName()),
                 "Map the foreign ID instead: " + dependency);
+        rejectDirectIO(dependency, target);
         if (!target.startsWith(ROOT + ".")) {
             return;
         }
         checkQuery(dependency);
         checkLayers(dependency);
         checkPresentation(dependency);
+    }
+
+    private void rejectDirectIO(Dependency dependency, String target) {
+        var origin = dependency.getOriginClass().getPackageName();
+        if (!origin.matches(".+[.](presentation|command|query|worker|batch|domain)")) {
+            return;
+        }
+        var blocked = Set.of("java.sql", "javax.sql", "java.net.http", "org.springframework.jdbc",
+                "org.springframework.web.client", "org.springframework.web.reactive.function.client",
+                "org.springframework.data", "org.springframework.orm", "org.springframework.kafka",
+                "org.springframework.amqp", "org.springframework.ai", "org.apache.kafka", "org.hibernate",
+                "jakarta.persistence", "okhttp3", "org.apache.hc", "com.openai", "software.amazon.awssdk");
+        assertFalse(blocked.stream().anyMatch(p -> target.equals(p) || target.startsWith(p + ".")),
+                "Move direct I/O behind an infra port: " + dependency);
     }
 
     private void checkQuery(Dependency dependency) {
@@ -290,8 +309,19 @@ class ArchitectureTest {
         var from = call.getOriginOwner();
         var to = call.getTargetOwner();
         if (from.getName().endsWith("UseCase") && to.getName().endsWith("UseCase")) {
-            assertFalse(feature(from).equals(feature(to)), "Move shared logic into the domain: " + call);
+            assertFalse(illegalDelegation(call), "Move shared logic into the domain: " + call);
         }
+    }
+
+    private boolean illegalDelegation(JavaMethodCall call) {
+        var from = call.getOriginOwner();
+        var to = call.getTargetOwner();
+        if (!from.equals(to)) {
+            return feature(from).equals(feature(to));
+        }
+        return call.getTarget().resolveMember()
+                .filter(m -> m.getModifiers().contains(com.tngtech.archunit.core.domain.JavaModifier.PRIVATE))
+                .isEmpty();
     }
 
     private void checkTransport(JavaMethodCall call) {

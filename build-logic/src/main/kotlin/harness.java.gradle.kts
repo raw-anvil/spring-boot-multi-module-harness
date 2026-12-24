@@ -64,6 +64,9 @@ fun executionGuard(taskName: String, guard: String) = tasks.register(guard) {
         fileTree("src/$taskName/java").matching { include("**/*Test.java") }.forEach {
             val expected = it.relativeTo(file("src/$taskName/java")).invariantSeparatorsPath.removeSuffix(".java").replace('/', '.')
             check(expected in passed) { "No executed JUnit test for $expected" }
+            if (taskName == "test" && file("src/main/java/" + expected.replace('.', '/').removeSuffix("Test") + ".java").exists()) {
+                harness.TestProof.verify(layout.buildDirectory.dir("classes/java/test").get().asFile.toPath(), expected)
+            }
         }
         if (taskName == "integrationTest") {
             check(passed.isNotEmpty()) { "Restore integration tests" }

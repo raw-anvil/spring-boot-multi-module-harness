@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 
 class TicketReviewSendUseCaseTest implements TicketOutboxQueue {
-    private final TicketLease pending = new TicketLease(1, "T1", "token", java.time.LocalDateTime.MIN);
+    private final TicketLease pending = new TicketLease(1, "T1", "token", java.time.LocalDateTime.MIN, 1);
     private TicketLease acknowledged;
     private TicketLease failed;
 

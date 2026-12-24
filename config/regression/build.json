@@ -110,5 +110,22 @@
     "checks": {
       "BUILD-003": ""
     }
+  },
+  {
+    "task": "committedHook",
+    "changes": [
+      {
+        "path": "docs/domain/partner.md",
+        "append": "\n## 관련 코드\n\nPartnerMissing.execute\n\n`PartnerController`\n"
+      },
+      {
+        "path": "docs/domain/order.md",
+        "create": "# 주문\n\n## 관련 코드\n\n`PartnerController`\n"
+      }
+    ],
+    "checks": {
+      "BUILD-010": "PartnerMissing.execute",
+      "BUILD-011": "order.md"
+    }
   }
 ]

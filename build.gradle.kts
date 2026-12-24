@@ -123,3 +123,8 @@ tasks.register("harnessTest") {
 tasks.register("exampleFastCheck") {
     doLast { workspace.example("fastCheck") }
 }
+
+val benchmarkInput = providers.gradleProperty("benchmarkInput").orElse("")
+tasks.register("agentBenchmark") {
+    doLast { harness.ops.Benchmark.run(workspace, benchmarkInput.get()) }
+}

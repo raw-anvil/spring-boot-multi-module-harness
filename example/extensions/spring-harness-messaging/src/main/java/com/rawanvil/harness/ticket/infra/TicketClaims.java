@@ -22,7 +22,8 @@ enum TicketClaims {
     TicketLease claim(JdbcTemplate db) {
         expireExhausted(db);
         var candidates = db.query(selection(), (row, index) -> new TicketLease(row.getLong(1), row.getString(2),
-                UUID.randomUUID().toString(), row.getObject(3, LocalDateTime.class)), MAX_ATTEMPTS);
+                UUID.randomUUID().toString(), row.getObject(3, LocalDateTime.class), row.getInt(4) + 1),
+                MAX_ATTEMPTS);
         var lease = candidates.stream().findFirst().orElseThrow(NoSuchElementException::new);
         reserve(db, lease);
         return lease;
@@ -34,7 +35,7 @@ enum TicketClaims {
     }
 
     private String selection() {
-        return "SELECT job_id, ticket, UTC_TIMESTAMP(6) FROM " + table + " WHERE " + pending + """
+        return "SELECT job_id, ticket, UTC_TIMESTAMP(6), attempts FROM " + table + " WHERE " + pending + """
                  AND attempts < ? AND (retry_at IS NULL OR retry_at <= UTC_TIMESTAMP(6))
                  AND (lease_until IS NULL OR lease_until <= UTC_TIMESTAMP(6))
                  ORDER BY job_id LIMIT 1 FOR UPDATE SKIP LOCKED

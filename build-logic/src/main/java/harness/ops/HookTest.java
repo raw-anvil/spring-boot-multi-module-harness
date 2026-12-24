@@ -53,6 +53,18 @@ final class HookTest {
         stop(0,false);
         require(Files.notExists(w.path(REPORT)),"Clean Stop must skip");
         documents();
+        var original = w.read(DOC);
+        w.write(DOC,original+"\n## 관련 코드\n\nPartnerMissing.execute\n\n\u0060TicketQueue\u0060\n");
+        HarnessTest.commit(w);
+        var output = stop(2,false);
+        require(output.contains("PartnerMissing.execute") && output.contains("TicketQueue"),output);
+        w.write(DOC,original+"\n");
+        HarnessTest.commit(w);
+        stop(0,false);
+        report("docsCheck",true);
+        Files.delete(w.path(REPORT));
+        stop(0,false);
+        require(Files.notExists(w.path(REPORT)), "Skip verified commit");
         for (String file : List.of("migration.sql","settings.yml","tools.java","build.gradle.kts","rules.tsv","lib.xml")) {
             String old = Files.exists(w.path(file)) ? w.read(file) : null;
             w.write(file,Objects.toString(old,"")+"\n");

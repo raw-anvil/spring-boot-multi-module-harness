@@ -31,7 +31,7 @@ public final class Regression {
             });
             for (var future : pool.invokeAll(tasks)) future.get();
         }
-        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example = 130/130");
+        if (lane.isBlank()) System.out.println("Regression passed: 80 original + 13 review + 34 naming + 3 example + 10 behavior = 140/140");
     }
 
     private Map<String,String> environment(Workspace w, String name, boolean parallel) throws Exception {
@@ -63,7 +63,7 @@ public final class Regression {
                 var baseline = build.run("fastCheck");
                 require(baseline.code()==0,baseline.output());
             }
-            var batch = new ProbeBatch(w, catalog, env);
+            var batch = new ProbeBatch(w, catalog, build);
             for (var mutation : Mutation.load(w,name)) {
                 for (var id : mutation.checks().keySet())
                     require(catalog.rules.containsKey(id) && id.startsWith(Catalog.LANES.get(name)+"-") && seen.add(id),

@@ -72,11 +72,14 @@ public final class DocumentRules extends AbstractVisitor {
                         var name = type.getSimpleName().toString();
                         if (name.isEmpty()) return null;
                         var qualified = parent + "." + name;
-                        names.add(name);
+                        var pkg = unit.getPackageName().toString();
+                        var business = pkg.startsWith("com.rawanvil.harness.") ?
+                                pkg.substring("com.rawanvil.harness.".length()).split("[.]")[0] : "";
+                        names.add(business + ":" + name);
                         names.add(qualified);
                         for (var member : type.getMembers()) {
                             if (member instanceof MethodTree method) {
-                                names.add(name + "." + method.getName());
+                                names.add(business + ":" + name + "." + method.getName());
                                 names.add(qualified + "." + method.getName());
                             }
                             if (member instanceof ClassTree nested) scan(nested, qualified);
@@ -133,6 +136,11 @@ public final class DocumentRules extends AbstractVisitor {
 
     @Override
     public void visit(Text text) {
+        var raw = text.getLiteral().stripLeading();
+        if (file.startsWith(root.resolve("docs/domain")) && (section > 0 || related || raw.startsWith("관련 코드"))) {
+            var missing = java.util.regex.Pattern.compile("[A-Z][a-zA-Z0-9_]*(?:[.#][a-zA-Z0-9_]+)*").matcher(raw);
+            while (missing.find()) errors.add(root.relativize(file) + " wrap Java reference in backticks: " + missing.group());
+        }
         if (text.getLiteral().stripLeading().startsWith("관련 코드")) related = true;
     }
 
@@ -140,7 +148,11 @@ public final class DocumentRules extends AbstractVisitor {
     public void visit(Code code) {
         if ((!related && section == 0) || !file.startsWith(root.resolve("docs/domain"))) return;
         var ref = code.getLiteral();
-        if (!symbols.contains(ref.replace('#', '.').replaceFirst("\\(\\)$", "")))
+        var feature = file.getFileName().toString().replaceFirst("[.]md$", "");
+        boolean rootTest = ref.startsWith("com.rawanvil.harness." + Character.toUpperCase(feature.charAt(0))
+                + feature.substring(1)) && ref.contains("IntegrationTest");
+        var scoped = rootTest || ref.startsWith("com.rawanvil.harness." + feature + ".") ? ref : feature + ":" + ref;
+        if (!symbols.contains(scoped.replace('#', '.').replaceFirst("\\(\\)$", "")))
             errors.add(root.relativize(file) + " missing Java declaration: " + ref);
     }
 }

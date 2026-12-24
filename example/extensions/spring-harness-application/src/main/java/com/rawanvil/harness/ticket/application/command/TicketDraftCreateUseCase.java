@@ -19,7 +19,7 @@ public class TicketDraftCreateUseCase {
 
     public void execute() {
         var lease = tickets.claim();
-        lease.guard(() -> {
+        lease.guard("ticket.draft.create", () -> {
             var topic = customers.topic(lease.ticket());
             var draft = generator.draft(topic);
             tickets.complete(lease, draft);
