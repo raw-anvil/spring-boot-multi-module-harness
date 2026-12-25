@@ -22,6 +22,41 @@ import org.testcontainers.mysql.MySQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 class PartnerApiIntegrationTest {
+    @Test
+    void registrationsKeepIndependentValues() throws Exception {
+        var first = register("First");
+        var second = register("Second");
+        org.junit.jupiter.api.Assertions.assertNotEquals(first, second);
+        var before = storedNames();
+        assertEquals("First", before.get(first));
+        assertEquals("Second", before.get(second));
+        assertEquals(400, post(url, "{\"name\":null}").statusCode());
+        assertEquals(before, storedNames());
+        var lookup = get(first.toString());
+        assertEquals(200, lookup.statusCode());
+        var json = JsonMapper.builder().build().readTree(lookup.body());
+        assertEquals(first.toString(), json.get("id").asString());
+        assertEquals("First", json.get("name").asString());
+    }
+
+    private UUID register(String name) throws IOException, InterruptedException {
+        var mapper = JsonMapper.builder().build();
+        var response = post(url, mapper.writeValueAsString(java.util.Map.of("name", name)));
+        assertEquals(201, response.statusCode());
+        return UUID.fromString(mapper.readTree(response.body()).get("id").asString());
+    }
+
+    private java.util.Map<UUID, String> storedNames() throws SQLException {
+        var values = new java.util.HashMap<UUID, String>();
+        try (var db = DB.createConnection(""); var statement = db.createStatement();
+                var rows = statement.executeQuery("SELECT BIN_TO_UUID(id), name FROM partner")) {
+            while (rows.next()) {
+                values.put(UUID.fromString(rows.getString(1)), rows.getString(2));
+            }
+        }
+        return values;
+    }
+
     private static final MySQLContainer DB = new MySQLContainer("mysql:8.0.46");
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static ConfigurableApplicationContext app;

@@ -36,6 +36,37 @@ import org.springframework.web.client.RestClientResponseException;
 import org.testcontainers.mysql.MySQLContainer;
 
 class TicketOutboxIntegrationTest {
+    @Test
+    void completionLinksOnlyTheClaimedJob() throws SQLException {
+        jobs.publish(List.of("first", "second"));
+        var lease = jobs.claim();
+        assertEquals("first", lease.ticket());
+        jobs.complete(lease, "expected draft");
+        assertEquals(1, count("ticket_outbox"));
+        assertEquals(1, count("""
+                ticket_job j JOIN ticket_outbox o ON j.job_id = o.job_id
+                WHERE j.job_id = %d AND j.ticket = 'first' AND o.ticket = 'first'
+                AND j.completed_at IS NOT NULL AND j.draft = 'expected draft'
+                AND o.draft = 'expected draft' AND o.sent_at IS NULL
+                """.formatted(lease.sequence())));
+        assertEquals(1, count("""
+                ticket_job WHERE ticket = 'second' AND draft IS NULL AND completed_at IS NULL
+                AND lease_token IS NULL AND attempts = 0
+                """));
+    }
+
+    @Test
+    void batchBoundaryIsAtomic() throws SQLException {
+        var ids = java.util.stream.IntStream.rangeClosed(1, 101).mapToObj(i -> "id-" + i).toList();
+        var tooMany = new TicketSelection(ids);
+        assertThrows(IllegalArgumentException.class, () -> app.publishEvent(tooMany));
+        assertEquals(0, count("ticket_job"));
+        app.publishEvent(new TicketSelection(ids.subList(0, 100)));
+        assertEquals(100, count("ticket_job"));
+        assertEquals(1, count("ticket_job WHERE ticket = 'id-100'"));
+        assertEquals(0, count("ticket_job WHERE ticket = 'id-101'"));
+    }
+
     private static final MySQLContainer DB = new MySQLContainer("mysql:8.0.46");
     private static final ConcurrentHashMap<String, String> INBOX = new ConcurrentHashMap<>();
     private static HttpServer server;

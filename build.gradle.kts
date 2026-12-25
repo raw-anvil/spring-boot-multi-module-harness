@@ -128,3 +128,7 @@ val benchmarkInput = providers.gradleProperty("benchmarkInput").orElse("")
 tasks.register("agentBenchmark") {
     doLast { harness.ops.Benchmark.run(workspace, benchmarkInput.get()) }
 }
+
+tasks.register("exampleTestProof") {
+    doLast { harness.ops.ExampleProof.run(workspace) }
+}

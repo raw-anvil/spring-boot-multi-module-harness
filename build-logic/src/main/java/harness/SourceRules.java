@@ -132,6 +132,9 @@ public final class SourceRules extends TreeScanner<Void, Void> {
         if (main && name.endsWith("Worker") && decision) fail(tree, "Move branching out of Worker.");
         if (tree instanceof SwitchTree) fail(tree, "Use an exhaustive switch expression.");
         if (main && name.endsWith("Controller") && (block || choice)) fail(tree, "Move branching out of Controller.");
+        if (tree instanceof CatchTree caught && file.getPath().contains("/src/integrationTest/")
+                && caught.getBlock().getStatements().isEmpty())
+            fail(tree, "Use assertThrows instead of swallowing integration failures.");
         if (tree instanceof CatchTree c && !isAdvice()
                 && c.getParameter().getType().toString().matches(".*\\bException\\b.*"))
             fail(tree, "Catch a specific exception.");

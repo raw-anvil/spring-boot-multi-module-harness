@@ -15,6 +15,7 @@ public final class HarnessTest {
             catalog(w);
             benchmark(w);
             boundaries(w);
+            IntegrationContracts.run(w);
             var covered = new HashSet<String>();
             Smoke.observe(covered, "GET /items", 404, "{}", body -> true);
             Smoke.observe(covered, "GET /items", 200, "{}", null);

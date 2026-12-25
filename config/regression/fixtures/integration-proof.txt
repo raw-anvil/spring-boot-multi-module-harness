@@ -1,0 +1,11 @@
+package fixture;
+import org.springframework.transaction.annotation.Transactional;
+import org.mockito.Mock;
+interface SampleRepository {}
+interface RemoteClient {}
+class Allowed { @Mock RemoteClient remote; @Transactional void local() {} }
+class Store { @Mock SampleRepository repository; }
+class Direct { Object load() { return org.mockito.Mockito.mock(SampleRepository.class); } }
+class Http { @Transactional Object request() { return java.net.http.HttpClient.newHttpClient(); } }
+class Embedded { String url = "jdbc:h2:mem:test"; }
+class Swallowed { void run() { try {} catch (IllegalArgumentException ignored) {} } }
