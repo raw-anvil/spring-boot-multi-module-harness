@@ -48,10 +48,10 @@ flowchart TB
   java --> regression["회귀 143건 · 5개<br/>regressionTest"]
   java --> tools["훅과 템플릿 · 3개<br/>harnessTest"]
   app --> a["빌드 · 검사 정책 변경 요약<br/>API 매핑 대조 · MySQL"]
-  sample --> b["통합 테스트<br/>확장 경계 6건"]
+  sample --> b["저장값 · 참조 대상 · 경계값<br/>확장 경계 6건"]
   smoke --> e["Partner API 호출<br/>MySQL 저장 확인"]
   regression --> c["rules 73 · architecture 51<br/>build 11 · db 5 · example 3"]
-  tools --> d["Codex · Claude Code<br/>초기화와 검사 규칙"]
+  tools --> d["Codex · Claude Code<br/>초기화 · 통합 테스트 검사 규칙"]
   a & b & e & c & d --> gate{"최종 check"}
   gate -->|모두 성공| pass["필수 검사 통과"]
   gate -->|실패| fail["병합 차단"]
@@ -166,45 +166,47 @@ flowchart TB
 
 ## 벤치마크
 
-[PR #22](https://github.com/raw-anvil/spring-boot-multi-module-harness/pull/22)에서 **로컬 회귀 143건은 캐시 준비 후 중앙값 13.74초**, **전체 CI는 1분 48초**를 기록했다. 로컬 4회와 CI 모두 [측정 당시 규칙 목록](https://github.com/raw-anvil/spring-boot-multi-module-harness/blob/e6dcb4c9ebc5034ee5506b09102516b97ba3b55b/config/rules.tsv)의 143개 ID가 실행 로그와 중복이나 누락 없이 일치했다.
+[PR #24](https://github.com/raw-anvil/spring-boot-multi-module-harness/pull/24)에서 **회귀 143건의 로컬 중앙값은 기본 설정 14.46초, CI와 같은 JVM 옵션 13.28초**였다. 전체 GitHub Actions는 **1분 53초**에 통과했다. 로컬 7회와 CI 로그에서 [규칙 목록](config/rules.tsv)의 143개 ID를 중복이나 누락 없이 확인했다.
 
-### 로컬 회귀 검사
+### 로컬 회귀 143건
 
-Apple M4 Pro와 JDK 25에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다.
+Apple M4 Pro와 JDK 25에서 `/usr/bin/time -p ./gradlew regressionTest`로 프로세스 시작부터 종료까지 측정했다. 마지막 세 번은 명령 앞에 `JAVA_TOOL_OPTIONS=-XX:TieredStopAtLevel=1`을 붙였다.
 
-| 실행 조건 | 측정값 | 15초 목표 |
-|---|---:|---|
-| 최종 커밋 첫 측정 | 33.94초 | 초과 |
-| 캐시 준비 후 연속 3회 | 13.74초 · 12.76초 · 14.74초 | 모두 충족 |
+| 실행 조건 | 측정값 | 15초 이내 |
+|---|---:|---:|
+| 최종 커밋 첫 실행 | 36.40초 | 0/1 |
+| 캐시 준비 후 · 기본 설정 | 14.46초 · 14.27초 · 15.43초 | 2/3 |
+| 캐시 준비 후 · CI JVM 옵션 | 13.97초 · 13.28초 · 13.09초 | 3/3 |
 
-이전 PR #19의 캐시 준비 후 중앙값은 13.30초였다. 이번 측정에서는 새 한도의 경계값을 검사했다. 앱 재시작과 장애 주입을 실행하는 `exampleVerify`는 로컬 회귀 시간에서 제외하고 전체 CI에 포함했다.
+기본 설정에서는 한 번 15초를 넘었다. 옵션을 바꾼 실행이 뒤에 이어져 캐시와 JVM 예열 효과를 분리할 수 없다. 이 시간에는 전체 `check`, `verifyApp`, 선택 실행하는 `exampleTestProof`가 포함되지 않는다.
 
 ### GitHub Actions 전체 CI
 
 | 실행 | Gradle 캐시 복원 | 회귀 검사 | 확장 경계 검사 | 전체 시간 |
 |---|---:|---:|---:|---:|
-| [PR #22](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51602170060) | 11/11 | 143/143 | 6/6 | **1분 48초** |
+| [PR #24](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51722988473) | 11/11 부분 일치 | 143/143 | 6/6 | **1분 53초** |
+| [PR #22](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51602170060) | 11/11 | 143/143 | 6/6 | 1분 48초 |
 | [PR #19](https://github.com/raw-anvil/spring-boot-multi-module-harness/actions/runs/51542464722) | 11/11 | 143/143 | 6/6 | 1분 52초 |
 
-전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 대기를 포함한다. 아래 11개 작업은 병렬로 실행하며, 확장 경계 6건은 회귀 143건과 별도로 검증한다.
+전체 시간은 워크플로 시작부터 최종 `check` 완료까지 러너 대기를 포함한다. 아래 11개 작업은 병렬로 실행하며, 확장 경계 6건은 회귀 143건과 별도로 검증한다. 새 통합 테스트 검사기의 허용·차단 사례는 `Template and contracts`에서 확인한다.
 
 <details>
-<summary>PR #22 병렬 작업 11개와 최종 검사별 소요 시간</summary>
+<summary>PR #24 병렬 작업 11개와 최종 검사별 소요 시간</summary>
 
 | GitHub Actions 작업 | 소요 시간 |
 |---|---:|
-| Regression build (11) | 78초 |
-| Build and integration tests | 64초 |
-| Template and contracts | 84초 |
-| Example API and MySQL | 79초 |
-| Claude Stop | 90초 |
-| Codex Stop | 82초 |
-| Regression architecture (51) | 69초 |
-| Regression example (3) | 89초 |
-| Example checks and integration | 76초 |
-| Regression db (5) | 61초 |
-| Regression rules (73) | 58초 |
-| check | 4초 |
+| Regression example (3) | 97초 |
+| Build and integration tests | 91초 |
+| Regression build (11) | 84초 |
+| Example checks and integration | 78초 |
+| Codex Stop | 74초 |
+| Claude Stop | 71초 |
+| Example API and MySQL | 63초 |
+| Template and contracts | 59초 |
+| Regression rules (73) | 57초 |
+| Regression db (5) | 49초 |
+| Regression architecture (51) | 47초 |
+| check | 3초 |
 
 </details>
 
@@ -224,6 +226,7 @@ JDK 25, Docker, Git, Bash를 준비한다.
 | 회귀 사례 143건 재현과 진단 대조 | `./gradlew regressionTest` |
 | Codex·Claude Code 훅과 템플릿 검증 | `./gradlew harnessTest` |
 | 예제의 전체 검사와 실행 검증 | `./gradlew exampleCi` |
+| 예제의 잘못된 Outbox 연결 탐지 확인 | `./gradlew exampleTestProof` |
 | 예제의 등록·조회와 DB 저장 확인 | `./gradlew exampleVerify` |
 
 [업무 검증 가이드](docs/testing/README.md)에서 기능에 맞는 시나리오를 선택한다. 정상 요청은 `app.verify`로 결과를 비교하고 오류 요청은 `app.expect`로 보낸다. 쓰기는 DB 상태를 함께 확인한다. 예제는 쓰기 실패, 롤백, 동일 작업의 동시 실행, 재시작 뒤 조회까지 검증한다.
@@ -258,6 +261,31 @@ MySQL 8.0은 지원이 종료된 호환성 대상이다. 운영 채택 전 지�
 - `./gradlew harnessTest`는 임시 Git 저장소에서 두 설정의 실제 명령에 Stop 입력을 전달한다. 모델 호출이나 사용자 설정 변경은 없다.
 
 ## 실행과 행동 검증
+
+### 통합 테스트가 잘못된 저장 결과를 잡는지 확인하기
+
+[Partner 예제](example/spring-harness-api/src/integrationTest/java/com/rawanvil/harness/PartnerApiIntegrationTest.java)는 서로 다른 두 대상을 등록하고 별도 DB 연결로 각 ID의 저장값을 읽는다. 잘못된 요청을 거부한 뒤에는 두 대상의 값이 그대로인지 확인한다. [작업 큐 예제](example/extensions/spring-harness-api/src/integrationTest/java/com/rawanvil/harness/ticket/TicketOutboxIntegrationTest.java)는 100건을 허용하고 101건은 한 건도 저장하지 않는지 검사한다.
+
+```mermaid
+flowchart TB
+  start["exampleTestProof · 임시 프로젝트"] --> clean["정상 구현에서 통합 테스트 실행"]
+  clean -->|통과| change["Outbox에 두 번째 대상의 ID 기록"]
+  clean -->|실패| stop["검증 실패"]
+  change --> repeatTest["같은 테스트 재실행"]
+  repeatTest --> count{"첫 번째 작업과 올바르게 연결된 행이<br/>예상 1건 · 실제 0건으로 실패했나?"}
+  count -->|예| detected["잘못된 연결 탐지 확인"]
+  count -->|통과 또는 다른 오류| stop
+  classDef ok fill:#D1FAE5,stroke:#059669,color:#064E3B
+  classDef bad fill:#FEE2E2,stroke:#DC2626,color:#7F1D1D
+  class detected ok
+  class stop bad
+```
+
+**행이 한 건 있어도 연결 대상이 틀릴 수 있다.** `./gradlew exampleTestProof`는 이 오류를 임시 복사본에만 주입한다. Docker가 필요하며 PR에서 자동 실행하지 않는다. [검증 절차](docs/testing/test-effectiveness.md)를 참고해 다른 기능에도 적용할 수 있다.
+
+전체 `check`에서는 통합 테스트를 다시 실행하고 [실행 검사](build-logic/src/main/java/harness/IntegrationProof.java)로 필터 사용, 실행 생략, H2와 저장소 Mock, HTTP 테스트의 트랜잭션 사용 패턴을 확인한다. [업무별 기대값](docs/testing/state-verification.md)은 테스트에서 직접 정한다.
+
+### verifyApp으로 실행 중인 앱 검증하기
 
 **정상 요청은 응답 내용까지 확인해야 API 검증에 포함된다.** `app.verify`에 업무별 성공 조건을 작성한다. 예를 들어 등록 시 응답의 ID로 DB를 조회하고 저장값을 입력과 비교한다. 어떤 값이 올바른지는 기능별로 정의한다.
 
